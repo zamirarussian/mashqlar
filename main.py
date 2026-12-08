@@ -228,6 +228,11 @@ AI_SYSTEM = (
     "Прилагательные, Глаголы) vocab ga, iboralar (Фразы) esa formulas ga tushadi. "
     "Shunday PDF da vocab da ~50 ta, formulas da ~20 ta element bo'ladi; bunday holda formulas uchun "
     "'roppa-rosa 10 ta' qoidasi QO'LLANMAYDI — PDF dagi hamma iborani ol. "
+    "grammar — HAR BIR ПРАВИЛО uchun alohida element. Qoidani BITTA UZUN MATNGA tiqishtirma, "
+    "PDF dagi tuzilishni saqla: intro — qoidaning kirish izohi (1-2 jumla, rus tilida); "
+    "table — PDF dagi jadval: {\"head\":[ustun nomlari], \"rows\":[[katak, katak, ...], ...]}; "
+    "note — «ВНИМАНИЕ» / «ВАЖНО» / «ЗАПОМНИТЕ» izohi; example — misollar. "
+    "Jadval bo'lmasa table ni null qoldir. Har katakni alohida yoz, matnlarni bir-biriga yopishtirma. "
     "«Речь на уровень выше» bo'limi — bu IBORA EMAS, QOIDA. Undagi har bir mavzuni "
     "(masalan Числительные 0-100, «Который», Союзы И/А/НО) grammar ga ALOHIDA element qilib qo'sh, "
     "asosiy qoidalardan KEYIN, va ularga \"high\": true qo'y. Asosiy ПРАВИЛО 1/2/3 larga \"high\": false. "
@@ -261,7 +266,7 @@ AI_SYSTEM = (
     '"audio_scripts":[{"slot":1,"title":"","ru":"","uz":""}],'
     '"exam_questions":[{"q":"","options":["",""],"correct":"1"}],'
     '"reading_texts":[{"level":"","ru":"","uz":""}],'
-    '"grammar":[{"title":"","sub":"","base":"","res":"","example":"","high":false}],'
+    '"grammar":[{"title":"","sub":"","intro":"","table":{"head":["",""],"rows":[["",""]]},"note":"","base":"","res":"","example":"","high":false}],'
     '"phonetics":[{"title":"","intro":"","pairs":[{"a":"","a_uz":"","b":"","b_uz":""}],"note":""}],'
     '"mistakes":[{"wrong":"","right":"","why":""}],'
     '"can_do":[""],'
@@ -3479,7 +3484,7 @@ var SCHEMA={
   vocab:[{k:'stress',l:"So'z — urg'u bilan",big:1,full:1},{k:'ru',l:"So'z (urg'usiz)"},{k:'uz',l:'Tarjima'},{k:'pos',l:'Turkum: ot / sifat / fel'},{k:'passive',l:'Passiv? true / false'},{k:'ex1ru',l:'1-misol (rus)'},{k:'ex1uz',l:'1-misol (uz)'},{k:'ex2ru',l:'2-misol (rus)'},{k:'ex2uz',l:'2-misol (uz)'},{k:'sin',l:'Sinonim',cls:'tg-sin'},{k:'ant',l:'Antonim',cls:'tg-ant'},{k:'nsv',l:'НСВ',cls:'tg-nsv'},{k:'sv',l:'СВ',cls:'tg-sv'},{k:'kx_q',l:"Kontekst gap (B1) — so'z o'rniga ___",a:1,full:1},{k:'kx_a',l:"Kontekst — to'g'ri so'z"},{k:'kx',l:"Kontekst — 3 yanglish variant (har qatorda bitta)",lines:1,full:1}],
   formulas:[{k:'ru',l:'Formula (rus)'},{k:'uz',l:'Tarjima (uz)'},{k:'passive',l:'Passiv? (true/false)'},{k:'ex1ru',l:'1-misol (rus)'},{k:'ex1uz',l:'1-misol (uz)'},{k:'ex2ru',l:'2-misol (rus)'},{k:'ex2uz',l:'2-misol (uz)'}],
   reading_texts:[{k:'level',l:'Sarlavha',full:1},{k:'ru',l:'Ruscha matn',a:1},{k:'uz',l:"O'zbekcha tarjima",a:1}],
-  grammar:[{k:'group',l:'Mavzu guruhi (AI to\\'ldiradi)',full:1},{k:'title',l:'Mavzu',full:1},{k:'sub',l:'Izoh',full:1},{k:'base',l:'Asos shakl'},{k:'res',l:'Natija shakl'},{k:'example',l:'Misol',a:1},{k:'high',l:'Yuqoriroq daraja? (true/false)'}],
+  grammar:[{k:'group',l:'Mavzu guruhi (AI to\\'ldiradi)',full:1},{k:'title',l:'Mavzu',full:1},{k:'sub',l:'Izoh',full:1},{k:'intro',l:'Kirish izohi',a:1,full:1},{k:'table',l:'Jadval: 1-qator = sarlavhalar, kataklar | bilan ajratiladi',lines:1,full:1},{k:'note',l:'VNIMANIE izohi',a:1,full:1},{k:'base',l:'Asos shakl'},{k:'res',l:'Natija shakl'},{k:'example',l:'Misol',a:1},{k:'high',l:'Yuqoriroq daraja? (true/false)'}],
   speaking_questions:[{k:'title',l:'Savol (rus)',full:1},{k:'desc',l:'Izoh (uz)'},{k:'format',l:'Format'},{k:'answer',l:'Namuna javob (rus)',a:1,full:1}],
   audio_questions:[{k:'q',l:'Savol',full:1},{k:'options',l:'Variantlar (har qatorda bitta)',lines:1,full:1},{k:'correct',l:"To'g'ri variant raqami"}],
   phonetics:[{k:'title',l:'Mavzu (mas. Звуки Ы и И)',full:1},{k:'intro',l:'Izoh (uz)',a:1,full:1},{k:'pairs',l:'Juft so\'zlar: har qatorda  rus1 | uz1 | rus2 | uz2',lines:1,full:1},{k:'note',l:'ЗАПОМНИТЕ izohi (uz)',a:1,full:1}],
@@ -3496,6 +3501,13 @@ var LISTS=['vocab','formulas','reading_texts','grammar','speaking_questions','au
 function addCard(name,it){
   it=it||{};
   if(typeof it==='string')it={t:it};
+  if(name==='grammar'&&it.table&&typeof it.table==='object'&&!Array.isArray(it.table)){
+    it=JSON.parse(JSON.stringify(it));
+    var _ln=[];
+    if(it.table.head&&it.table.head.length)_ln.push(it.table.head.join(' | '));
+    (it.table.rows||[]).forEach(function(r){_ln.push((r||[]).join(' | '));});
+    it.table=_ln;
+  }
   if(name==='phonetics'&&Array.isArray(it.pairs)&&it.pairs.length&&typeof it.pairs[0]==='object'){
     it=JSON.parse(JSON.stringify(it));
     it.pairs=it.pairs.map(function(x){return [x.a||'',x.a_uz||'',x.b||'',x.b_uz||''].join(' | ');});
@@ -3534,6 +3546,12 @@ function collect(name){
       for(var kk in o) base[kk]=o[kk];
       o = base;
       ['passive','high'].forEach(function(bk){ if(bk in o) o[bk]=_normBool(o[bk]); });
+      if(name==='grammar'){
+        if(Array.isArray(o.table)){
+          var _r=o.table.map(function(l){return l.split('|').map(function(x){return x.trim();});}).filter(function(r){return r.join('').trim();});
+          o.table=_r.length>1?{head:_r[0],rows:_r.slice(1)}:null;
+        } else if(!o.table){ o.table=null; }
+      }
       if(name==='phonetics'&&Array.isArray(o.pairs)){
         o.pairs=o.pairs.map(function(line){
           var pp=line.split('|').map(function(x){return x.trim();});

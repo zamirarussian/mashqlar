@@ -120,6 +120,17 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
 .kurs-card:active{transform:scale(0.985);}
 .kc-ic{width:50px;height:50px;border-radius:15px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;}
 .kc-ic svg{width:25px;height:25px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.gram-intro{font-size:13.5px;color:#5a6176;line-height:1.6;margin:2px 0 10px;}
+.gram-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0 4px;border:1px solid #e8ecf6;border-radius:12px;}
+.gram-tbl{width:100%;border-collapse:collapse;font-size:13.5px;}
+.gram-tbl th{background:#eef2ff;color:#15347e;font-size:10px;font-weight:800;text-transform:uppercase;
+  letter-spacing:.04em;padding:8px 9px;text-align:left;line-height:1.3;}
+.gram-tbl td{padding:8px 9px;border-top:1px solid #eef0f7;vertical-align:top;color:#3a4152;
+  font-size:13px;line-height:1.45;}
+.gram-tbl td:first-child{font-weight:700;color:#1a1a1a;}
+.gram-tbl tr:nth-child(even) td{background:#fafbff;}
+.gram-note{background:#fff8ec;border:1px solid #fad99a;border-radius:11px;padding:10px 12px;
+  font-size:12.5px;color:#7a4a00;line-height:1.55;margin-top:9px;}
 .gram-hi-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:18px 0 10px;padding:10px 14px;border-radius:12px;
   background:linear-gradient(135deg,#efe9ff,#f7f4ff);border:1.5px solid #d9ccfb;font-size:14px;font-weight:700;color:#4a2db5;}
 .gram-hi-head span{font-size:11px;font-weight:600;color:#8a7bbd;}
@@ -1604,7 +1615,8 @@ function mistakesHtml(){
 function getActiveGrammar(){
   if(DAY_CONTENT&&DAY_CONTENT.grammar&&DAY_CONTENT.grammar.length){
     return DAY_CONTENT.grammar.map(function(g){
-      return {title:g.title||'',sub:g.sub||'',rows:[{base:g.base||'',res:g.res||''}],ex:g.example||'',group:g.group||'',high:!!g.high};
+      return {title:g.title||'',sub:g.sub||'',intro:g.intro||'',table:g.table||null,note:g.note||'',
+              rows:[{base:g.base||'',res:g.res||''}],ex:g.example||'',group:g.group||'',high:!!g.high};
     });
   }
   return null;
@@ -2640,11 +2652,28 @@ function renderExerciseDetail(type){
           html+="<div class='gram-hi-head'>\u2B06\uFE0F Yuqoriroq daraja<span>Речь на уровень выше</span></div>";}
         if(g.group&&g.group!==curGroup){curGroup=g.group;html+="<div class='gram-group'>"+g.group+"</div>";}
         html+="<div class='gram-card'>"+(g.title?"<div class='gram-title'>"+g.title+"</div>":"")+(g.sub?"<div class='gram-sub'>"+g.sub+"</div>":"");
+        if(g.intro)html+="<div class='gram-intro'>"+nl2br(g.intro)+"</div>";
+        if(g.table&&g.table.rows&&g.table.rows.length){
+          html+="<div class='gram-tw'><table class='gram-tbl'>";
+          if(g.table.head&&g.table.head.length){
+            html+="<thead><tr>";
+            g.table.head.forEach(function(h){html+="<th>"+escTxt(h)+"</th>";});
+            html+="</tr></thead>";
+          }
+          html+="<tbody>";
+          g.table.rows.forEach(function(r){
+            html+="<tr>";
+            (r||[]).forEach(function(c){html+="<td>"+nl2br(c)+"</td>";});
+            html+="</tr>";
+          });
+          html+="</tbody></table></div>";
+        }
         g.rows.forEach(function(r){
           if(!r.base&&!r.res)return;
           if(!r.base){html+="<div class='gram-row' style='justify-content:flex-start;'><div class='gram-res'>"+r.res+"</div></div>";return;}
           html+="<div class='gram-row'><div class='gram-base'>"+r.base+" →</div><div class='gram-res'>"+r.res+"</div></div>";});
-        html+=(g.ex?"<div class='gram-ex-box'>"+g.ex+"</div>":"")+"</div>";
+        if(g.note)html+="<div class='gram-note'>"+nl2br(g.note)+"</div>";
+        html+=(g.ex?"<div class='gram-ex-box'>"+nl2br(g.ex)+"</div>":"")+"</div>";
         html+="<div class='task-slot' data-sec='grammar' data-ref='"+gi+"' style='margin:-6px 0 14px;'></div>";
       });
       html+="<div class='task-slot' data-sec='grammar' style='margin:6px 0 4px;'></div>";

@@ -2836,6 +2836,9 @@ function applyDayTasks(){
   var mct=document.getElementById('mc-tasks');
   if(mct){var tl=((DAY_CONTENT&&DAY_CONTENT.tasks)||[]).filter(function(t){return !t.section||t.section==='other';});
     mct.style.display=(loaded&&!isExam&&tl.length)?'':'none';
+    try{var _w1=newStruct(window.curDay||1);
+      var _nm=mct.querySelector('.mashq-name');if(_nm)_nm.textContent=_w1?'Письмо':'Urok mashqlari';
+      var _ic=mct.querySelector('.mashq-icon-big');if(_ic)_ic.textContent=_w1?'✉️':'🧩';}catch(e){}
     var lt=document.getElementById('lbl-tasks');
     if(lt&&tl.length)lt.textContent=tl.length+' ta topshiriq';
     try{if(tl.length)refreshUTCard();}catch(e){}}
@@ -3132,7 +3135,7 @@ function openUrokTasks(sec, backScreen, ref) {
   UT.ref = (ref === undefined) ? null : ref;
   UT.list = utFilter(UT.sec, UT.ref);
   var h = document.getElementById('ut-head');
-  if (h) h.textContent = UT_SECNAME[UT.sec] || 'Mashqlar';
+  if (h) h.textContent = (UT.sec === 'other' && newStruct(window.curDay || 1)) ? 'Письмо' : (UT_SECNAME[UT.sec] || 'Mashqlar');
   var b = document.getElementById('ut-back');
   if (b) b.setAttribute('onclick', "utGoBack()");
   renderUTList();

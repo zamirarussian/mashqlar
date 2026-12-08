@@ -599,6 +599,11 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
       <div style="flex:1;"><div class="mashq-name" id="lbl-audio">Audio mashq</div><div class="mashq-desc">Audirovanie + test</div></div>
       <div id="ms-audio"><div class="status-arrow">›</div></div>
     </div>
+    <div class="mashq-card" id="mc-yuqori" onclick="openYuqori()" style="display:none;">
+      <div class="mashq-icon-big" style="background:#efe9ff;">⬆️</div>
+      <div style="flex:1;"><div class="mashq-name">Yuqoriroq daraja</div><div class="mashq-desc" id="sub-yuqori">Речь на уровень выше</div></div>
+      <div id="ms-yuqori"><div class="status-arrow">›</div></div>
+    </div>
     <div class="mashq-card" id="mc-gapiruv" onclick="openGapiruvMenu()">
       <div class="mashq-icon-big" style="background:#e8f5ff;">🗣</div>
       <div style="flex:1;"><div class="mashq-name" id="lbl-speaking">Gapirish vazifasi</div><div class="mashq-desc">Taqlid, savollar, AI suhbat</div></div>
@@ -854,6 +859,14 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
 </div>
 
 <!-- AUDIO - BITTA OQI M -->
+<div class="screen" id="s-yuqori">
+  <div class="s-header">
+    <button class="back" onclick="show('se-menu')">← Mashqlar</button>
+    <div class="s-title">Yuqoriroq daraja</div>
+    <div class="s-sub" id="yu-sub">Речь на уровень выше</div>
+  </div>
+  <div style="overflow-y:auto;flex:1;padding:0 20px 32px;" id="yu-body"></div>
+</div>
 <div class="screen" id="s-talaffuz">
   <div class="s-header">
     <button class="back" onclick="show('se-menu')">← Mashqlar</button>
@@ -1600,6 +1613,47 @@ function canDoHtml(){
 function renderCanDo(){
   var box=document.getElementById('cando-slot');
   if(box)box.innerHTML=canDoHtml();
+}
+function gramCardHtml(g,gi,backScr){
+  var h="<div class='gram-card'>"+(g.title?"<div class='gram-title'>"+g.title+"</div>":"")+(g.sub?"<div class='gram-sub'>"+g.sub+"</div>":"");
+  if(g.intro)h+="<div class='gram-intro'>"+nl2br(g.intro)+"</div>";
+  if(g.table&&g.table.rows&&g.table.rows.length){
+    h+="<div class='gram-tw'><table class='gram-tbl'>";
+    if(g.table.head&&g.table.head.length){
+      h+="<thead><tr>";
+      g.table.head.forEach(function(x){h+="<th>"+escTxt(x)+"</th>";});
+      h+="</tr></thead>";
+    }
+    h+="<tbody>";
+    g.table.rows.forEach(function(r){
+      h+="<tr>";
+      (r||[]).forEach(function(c){h+="<td>"+nl2br(c)+"</td>";});
+      h+="</tr>";
+    });
+    h+="</tbody></table></div>";
+  }
+  (g.rows||[]).forEach(function(r){
+    if(!r.base&&!r.res)return;
+    if(!r.base){h+="<div class='gram-row' style='justify-content:flex-start;'><div class='gram-res'>"+r.res+"</div></div>";return;}
+    h+="<div class='gram-row'><div class='gram-base'>"+r.base+" →</div><div class='gram-res'>"+r.res+"</div></div>";
+  });
+  if(g.note)h+="<div class='gram-note'>"+nl2br(g.note)+"</div>";
+  h+=(g.ex?"<div class='gram-ex-box'>"+nl2br(g.ex)+"</div>":"")+"</div>";
+  h+="<div class='task-slot' data-sec='grammar' data-ref='"+gi+"'"+(backScr?" data-back='"+backScr+"'":"")+" style='margin:-6px 0 14px;'></div>";
+  return h;
+}
+function openYuqori(){
+  var body=document.getElementById('yu-body');
+  var all=getActiveGrammar()||[],h='';
+  document.getElementById('yu-sub').textContent=(window.curDay||1)+'-kun · '+curLevel;
+  h+="<div class='mat-slot' data-sec='high' style='margin-bottom:12px;'></div>";
+  var n=0;
+  all.forEach(function(g,gi){ if(g.high){ n++; h+=gramCardHtml(g,gi,'s-yuqori'); } });
+  if(!n)h="<div style='text-align:center;color:#999;padding:26px;'>Bu kunda bu bo'lim yo'q.</div>";
+  body.innerHTML=h;
+  try{applyMaterials();}catch(e){}
+  try{applyTaskSlots();}catch(e){}
+  show('s-yuqori');
 }
 function mistakesHtml(){
   var ms=(DAY_CONTENT&&DAY_CONTENT.mistakes)||[];
@@ -2646,35 +2700,11 @@ function renderExerciseDetail(type){
     var activeGram=getActiveGrammar();
     if(activeGram){
       html='<div style="padding:0 0 12px;">';
-      var curGroup=null,hiOpened=false;
+      var curGroup=null;
       activeGram.forEach(function(g,gi){
-        if(g.high&&!hiOpened){hiOpened=true;
-          html+="<div class='gram-hi-head'>\u2B06\uFE0F Yuqoriroq daraja<span>Речь на уровень выше</span></div>";}
+        if(g.high)return;
         if(g.group&&g.group!==curGroup){curGroup=g.group;html+="<div class='gram-group'>"+g.group+"</div>";}
-        html+="<div class='gram-card'>"+(g.title?"<div class='gram-title'>"+g.title+"</div>":"")+(g.sub?"<div class='gram-sub'>"+g.sub+"</div>":"");
-        if(g.intro)html+="<div class='gram-intro'>"+nl2br(g.intro)+"</div>";
-        if(g.table&&g.table.rows&&g.table.rows.length){
-          html+="<div class='gram-tw'><table class='gram-tbl'>";
-          if(g.table.head&&g.table.head.length){
-            html+="<thead><tr>";
-            g.table.head.forEach(function(h){html+="<th>"+escTxt(h)+"</th>";});
-            html+="</tr></thead>";
-          }
-          html+="<tbody>";
-          g.table.rows.forEach(function(r){
-            html+="<tr>";
-            (r||[]).forEach(function(c){html+="<td>"+nl2br(c)+"</td>";});
-            html+="</tr>";
-          });
-          html+="</tbody></table></div>";
-        }
-        g.rows.forEach(function(r){
-          if(!r.base&&!r.res)return;
-          if(!r.base){html+="<div class='gram-row' style='justify-content:flex-start;'><div class='gram-res'>"+r.res+"</div></div>";return;}
-          html+="<div class='gram-row'><div class='gram-base'>"+r.base+" →</div><div class='gram-res'>"+r.res+"</div></div>";});
-        if(g.note)html+="<div class='gram-note'>"+nl2br(g.note)+"</div>";
-        html+=(g.ex?"<div class='gram-ex-box'>"+nl2br(g.ex)+"</div>":"")+"</div>";
-        html+="<div class='task-slot' data-sec='grammar' data-ref='"+gi+"' style='margin:-6px 0 14px;'></div>";
+        html+=gramCardHtml(g,gi,'se-detail');
       });
       html+="<div class='task-slot' data-sec='grammar' style='margin:6px 0 4px;'></div>";
       html+=mistakesHtml();
@@ -2756,10 +2786,10 @@ var KIND_SEC={dars:['vocab','grammar','formula','speaking'],audio:['audio','spea
               matn:['reading','speaking'],exam:[],old:ALL_SEC};
 var KIND_NAME={dars:'📘 Dars kuni',audio:'🎧 Audirovanie kuni',matn:'📖 O\'qish kuni',exam:'🎓 Imtihon kuni',old:''};
 var KIND_ORDER={
-  old:['mc-talaffuz','mc-lugat','mc-formula','mc-audio','mc-gapiruv','mc-grammar','mc-reading','mc-taqlid','mc-tasks','mc-imtihon'],
-  dars:['mc-talaffuz','mc-lugat','mc-grammar','mc-formula','mc-gapiruv','mc-tasks'],
-  audio:['mc-talaffuz','mc-audio','mc-gapiruv','mc-tasks'],
-  matn:['mc-talaffuz','mc-reading','mc-gapiruv','mc-taqlid','mc-tasks'],
+  old:['mc-talaffuz','mc-lugat','mc-formula','mc-audio','mc-gapiruv','mc-grammar','mc-yuqori','mc-reading','mc-taqlid','mc-tasks','mc-imtihon'],
+  dars:['mc-talaffuz','mc-lugat','mc-grammar','mc-yuqori','mc-formula','mc-gapiruv','mc-tasks'],
+  audio:['mc-talaffuz','mc-audio','mc-gapiruv','mc-yuqori','mc-tasks'],
+  matn:['mc-talaffuz','mc-reading','mc-gapiruv','mc-taqlid','mc-yuqori','mc-tasks'],
   exam:['mc-imtihon']
 };
 function orderMenuCards(kind){
@@ -2789,6 +2819,11 @@ function applyDayTasks(){
     var on=loaded&&!isExam&&(allow.indexOf(k)!==-1);el.style.display=on?'':'none';}
   var mtq=document.getElementById('mc-taqlid');
   if(mtq)mtq.style.display=(loaded&&newStruct(window.curDay||1)&&kind==='matn')?'':'none';
+  var myq=document.getElementById('mc-yuqori');
+  if(myq){var _hg=(getActiveGrammar()||[]).filter(function(x){return x.high;});
+    myq.style.display=(loaded&&!isExam&&_hg.length)?'':'none';
+    var _sy=document.getElementById('sub-yuqori');
+    if(_sy&&_hg.length)_sy.textContent=_hg.length+" ta mavzu \u00b7 \u0420\u0435\u0447\u044c \u043d\u0430 \u0443\u0440\u043e\u0432\u0435\u043d\u044c \u0432\u044b\u0448\u0435";}
   var mtl=document.getElementById('mc-talaffuz');
   if(mtl){var hasPh=((DAY_CONTENT&&DAY_CONTENT.phonetics)||[]).length>0;
     mtl.style.display=(loaded&&!isExam&&hasPh)?'':'none';}
@@ -2796,7 +2831,7 @@ function applyDayTasks(){
   try{
     var _g=getActiveGrammar()||[], _gh=_g.filter(function(x){return x.high;}).length;
     var _sg=document.getElementById('sub-grammar');
-    if(_sg&&_g.length)_sg.textContent=(_g.length-_gh)+' ta qoida'+(_gh?' + '+_gh+' ta yuqoriroq daraja':'');
+    if(_sg&&_g.length)_sg.textContent=(_g.length-_gh)+' ta qoida';
     var _v=getActiveVocab()||[], _vp=_v.filter(function(x){return x.passive;}).length;
     var _sv=document.getElementById('sub-vocab');
     if(_sv&&_v.length)_sv.textContent=_vp?((_v.length-_vp)+' ta aktiv · '+_vp+' ta passiv so\'z'):(_v.length+" ta so'z");
@@ -3090,7 +3125,7 @@ function utFilter(sec, ref) {
     return (ref === null || ref === undefined || ref === '') ? (t.ref == null) : (String(t.ref) === String(ref));
   });
 }
-var UT_REOPEN = { 's-audio-menu':'openAudioMenu', 's-reading-ex':'openReading', 's-gapiruv-menu':'openGapiruvMenu', 's-lugat-toplam':'openLugatToplam', 's-talaffuz':'openTalaffuz' };
+var UT_REOPEN = { 's-audio-menu':'openAudioMenu', 's-reading-ex':'openReading', 's-gapiruv-menu':'openGapiruvMenu', 's-lugat-toplam':'openLugatToplam', 's-talaffuz':'openTalaffuz', 's-yuqori':'openYuqori' };
 function utGoBack() {
   var scr = UT.back || 'se-menu';
   var fn = UT_REOPEN[scr];
@@ -3122,7 +3157,8 @@ function applyTaskSlots() {
     var all = (d >= list.length);
     slot.style.display = '';
     var refArg = (refAttr === null || refAttr === '') ? 'null' : ("'" + refAttr + "'");
-    slot.innerHTML = '<button class="utslot' + (all ? ' done' : '') + '" onclick="openUrokTasks(\'' + sec + '\',\'' + (scr[sec] || 'se-menu') + '\',' + refArg + ')">' +
+    var backScr = slot.getAttribute('data-back') || scr[sec] || 'se-menu';
+    slot.innerHTML = '<button class="utslot' + (all ? ' done' : '') + '" onclick="openUrokTasks(\'' + sec + '\',\'' + backScr + '\',' + refArg + ')">' +
       '<span class="utslot-ic">' + (all ? '✓' : '🧩') + '</span>' +
       '<span class="utslot-tx"><b>Mashqlar</b><i>' + d + ' / ' + list.length + ' bajarildi</i></span>' +
       '<span class="utslot-ar">›</span></button>';

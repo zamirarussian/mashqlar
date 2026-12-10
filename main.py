@@ -207,6 +207,7 @@ def ai_configured():
     return bool(ANTHROPIC_API_KEY)
 
 AI_SYSTEM = (
+    "O'zbekcha matnlarni FAQAT LOTIN alifbosida yoz (masalan: bo'sh joylar, to'g'ri javobni tanlang) - kirill alifbosida o'zbekcha YOZMA. Rus tilidagi matnlar esa kirill alifbosida qoladi. "
     "Sen rus tili kursi uchun dars kontentini tayyorlovchi yordamchisan. "
     "Foydalanuvchi bergan PDF matnidan dars mazmunini ajratib, QAT'IY faqat JSON qaytar. "
     "Hech qanday izoh, markdown belgisi yoki ortiqcha matn YO'Q. uz maydonlari — o'zbekcha tarjima. "
@@ -337,6 +338,7 @@ def ai_generate_lesson(pdf_text, level, day):
     raise ValueError("AI to'g'ri JSON qaytarmadi. Qayta urinib ko'ring (yoki PDF ni soddalashtiring).")
 
 AI_TASKS_SYSTEM = (
+    "O'zbekcha matnlarni FAQAT LOTIN alifbosida yoz (masalan: bo'sh joylar, to'g'ri javobni tanlang) - kirill alifbosida o'zbekcha YOZMA. Rus tilidagi matnlar esa kirill alifbosida qoladi. "
     "Sen rus tili darsidagi MASHQLARNI ajratib oluvchi yordamchisan. "
     "PDF matnidan BARCHA topshiriq va mashqlarni topib, QAT'IY faqat JSON qaytar. "
     "Izoh, markdown belgisi yoki ortiqcha matn YO'Q.\n"
@@ -888,6 +890,7 @@ def get_section_pdf_text(level, day, section):
     return "\n\n".join(texts) if texts else None
 
 AI_TOPUP_SYSTEM = (
+    "O'zbekcha matnlarni FAQAT LOTIN alifbosida yoz (masalan: bo'sh joylar, to'g'ri javobni tanlang) - kirill alifbosida o'zbekcha YOZMA. Rus tilidagi matnlar esa kirill alifbosida qoladi. "
     "Sen rus tili darsligini boyituvchisan. Berilgan PDF matnidan IKKI narsani ALOHIDA ajratib JSON qaytar.\n"
     "1) dialog — PDF dagi «Диалог» jadvali (Реплика/Перевод ustunlari) yoki suhbat qatorlari. "
     "HAR bir replika alohida qator bo'lsin. sp — navbatma-navbat 'A' va 'B' (1-qator A, 2-qator B, 3-qator A...). "
@@ -925,6 +928,7 @@ def ai_topup(pdf_text, level, day):
 _db_pool = None
 
 AI_SHADOWING_SYSTEM = (
+    "O'zbekcha matnlarni FAQAT LOTIN alifbosida yoz (masalan: bo'sh joylar, to'g'ri javobni tanlang) - kirill alifbosida o'zbekcha YOZMA. Rus tilidagi matnlar esa kirill alifbosida qoladi. "
     "Sen tajribali rus tili o'qituvchisisan. Foydalanuvchi PDF matni, DARAJA va KUN raqamini beradi.\n"
     "PDF ichida turli DARAJA va KUNLAR aralash bo'lishi mumkin (masalan 'A1 1-kun', 'A1 23-kun', 'B1 5-kun', 'A1 · День 23'). "
     "Berilgan DARAJA va KUN ikkalasiga MOS bo'lgan bo'limni PDF ichidan aniq top (masalan DARAJA=A1, KUN=23 bo'lsa — 'A1 23-kun' qismini). "

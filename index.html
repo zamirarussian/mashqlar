@@ -171,6 +171,32 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
 .kurs-card.locked .kurs-arrow{display:none;}
 .acc-banner{border-radius:16px;padding:12px 16px;margin-bottom:14px;font-size:13px;font-weight:600;display:none;}
 .acc-banner.trial{background:#e6f1fb;color:#0c447c;display:block;}
+/* ===== BOSH SAHIFA — rangli kartalar ===== */
+.hm-head{display:flex;align-items:center;gap:10px;padding:18px 20px 12px;flex-shrink:0;background:#fafbfe;}
+.hm-hi{flex:1;min-width:0;}
+.hm-hi b{display:block;font-size:19px;font-weight:800;color:#10172a;letter-spacing:-.3px;}
+.hm-hi span{display:block;font-size:12.5px;font-weight:600;color:#8a93a8;margin-top:2px;}
+.hm-btn{width:38px;height:38px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;flex:0 0 auto;padding:0;border:0;font-family:inherit;}
+.hm-btn svg{width:18px;height:18px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.hm-btn.tr{background:#fff4e0;border:1px solid #f3dcb2;}.hm-btn.tr svg{stroke:#e8890c;}
+.hm-btn.av{background:#10172a;}.hm-btn.av svg{stroke:#fff;}
+.kurs-card.g{border:0;color:#fff;box-shadow:0 8px 20px rgba(20,45,100,.16);}
+.kurs-card.g .kc-t{color:#fff;}
+.kurs-card.g .kc-s{color:rgba(255,255,255,.86);}
+.kurs-card.g .kc-ic{background:rgba(255,255,255,.2);}
+.kurs-card.g .kurs-arrow{color:rgba(255,255,255,.85);}
+.kurs-card.g .kurs-lock{background:rgba(0,0,0,.3);}
+.hm-row{display:flex;gap:11px;margin-bottom:11px;}
+.hm-row>.kurs-card{flex:1;min-width:0;margin-bottom:0;flex-direction:column;align-items:flex-start;gap:0;}
+.hm-sov{position:absolute;top:11px;right:12px;background:#25c274;color:#fff;font-size:9.5px;
+  font-weight:900;padding:3px 8px;border-radius:99px;letter-spacing:.04em;}
+.hm-bar{height:7px;border-radius:99px;background:rgba(255,255,255,.28);margin-top:13px;overflow:hidden;}
+.hm-bar .kurs-prog-fill{height:7px;border-radius:99px;background:#fff;width:0;transition:width .4s;}
+.hm-barfoot{display:flex;justify-content:space-between;margin-top:7px;font-size:11.5px;font-weight:700;color:rgba(255,255,255,.88);}
+.hm-lab{display:flex;align-items:center;gap:8px;margin:18px 0 11px;}
+.hm-lab b{font-size:14.5px;font-weight:800;color:#10172a;}
+.hm-lab i{height:1px;flex:1;background:#e6ecf8;}
 .acc-banner.expired{background:#fdecec;color:#a32d2d;display:block;}
 .pay-wrap{padding:40px 24px;text-align:center;}
 .pay-emoji{font-size:54px;margin-bottom:12px;}
@@ -426,58 +452,100 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
 
 <!-- BOSH SAHIFA -->
 <div class="screen" id="s-home">
-  <div class="home-top">
-    <div class="hero-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span class="hero-pie"></span></div>
-    <div class="hero-title">Rus tili<br>har kuni</div>
-    <div class="hero-sub">Har kuni 30 daqiqa — bosqichma-bosqich rus tili</div>
-    <div class="hero-flag"><i class="w"></i><i class="b"></i><i class="r"></i></div>
+  <div class="hm-head">
+    <div class="hm-hi"><b id="hm-name">Salom!</b><span id="hm-streak">Bugun ham 30 daqiqa</span></div>
+    <button class="hm-btn tr" onclick="openReyting()" aria-label="Reyting">
+      <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 0 12 0V3H6z"/><path d="M6 3H4v2a3 3 0 0 0 2 3M18 3h2v2a3 3 0 0 1-2 3M9 21h6M12 15v6"/></svg>
+    </button>
+    <button class="hm-btn av" onclick="openProfil()" aria-label="Profil">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg>
+    </button>
   </div>
   <div class="home-scroll">
-    <div class="home-quick">
-      <button class="hq" onclick="openReyting()"><span class="hq-ic hq-r"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 0 12 0V3H6z"/><path d="M6 3H4v2a3 3 0 0 0 2 3M18 3h2v2a3 3 0 0 1-2 3M9 21h6M12 15v6"/></svg></span><span class="hq-t">Reyting</span></button>
-      <button class="hq" onclick="openProfil()"><span class="hq-ic hq-p"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg></span><span class="hq-t">Profil</span></button>
-    </div>
     <div id="accBanner" class="acc-banner"></div>
-    <div class="davomiylik-bar">
-      <span style="font-size:24px;">🔥</span>
-      <div><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Davomiylik</div>
-      <div style="display:flex;align-items:baseline;gap:4px;"><span style="font-size:22px;font-weight:700;color:#b36a00;" id="streakNum">0</span><span style="font-size:13px;color:#888;">kun ketma-ket</span></div></div>
+
+    <div class="kurs-card g a1" data-sec="a1" onclick="openKurs('A1-A2')"
+         style="background:linear-gradient(135deg,#3f6fff,#1b3fb8);flex-direction:column;align-items:stretch;gap:0;padding:18px;">
+      <div style="display:flex;align-items:center;gap:13px;">
+        <div class="kc-ic"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+        <div class="kc-tx"><div class="kc-t" id="ui-clabel">A1 — A2 · Asosiy kurs</div><div class="kc-s" id="ui-cdesc">Boshlang'ich daraja · 60 kun</div></div>
+      </div>
+      <div class="hm-bar"><div class="kurs-prog-fill"></div></div>
+      <div class="hm-barfoot"><span class="kurs-prog-lab">0 kun</span><span>Davom etish &rsaquo;</span></div>
     </div>
-    <!-- VAQTINCHA YASHIRILGAN: Время va Вид глагола bepul darslari.
-         Qaytarish uchun quyidagi izohni olib tashlang. -->
-    <!--
-    <div class="kurs-card vremya" onclick="location.href='vremya'" style="border:1.5px solid #c9bdfb;background:linear-gradient(135deg,#f3f0ff,#fff);">
-      <div class="kc-ic" style="background:linear-gradient(145deg,#8b6bff,#6b4ef0);"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div>
-      <div class="kc-tx"><div class="kc-t">Время — Mavzuli dars</div><div class="kc-s">Vaqt iboralari · flip-kartochka · o'yinli mashqlar</div></div>
-      <span style="position:absolute;top:10px;right:12px;background:#25c274;color:#fff;font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;">BEPUL</span>
-      <div class="kurs-arrow">›</div>
+
+    <div class="kurs-card g b1" data-sec="b1" onclick="openKurs('B1-B2')"
+         style="background:linear-gradient(135deg,#ff6b5e,#c0392b);flex-direction:column;align-items:stretch;gap:0;padding:18px;">
+      <div style="display:flex;align-items:center;gap:13px;">
+        <div class="kc-ic"><svg viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
+        <div class="kc-tx"><div class="kc-t">B1 — B2 · Ilg'or kurs</div><div class="kc-s">O'rta-yuqori daraja · 60 kun</div></div>
+      </div>
+      <div class="hm-bar"><div class="kurs-prog-fill"></div></div>
+      <div class="hm-barfoot"><span class="kurs-prog-lab">0 kun</span><span>Davom etish &rsaquo;</span></div>
     </div>
-    <div class="kurs-card vid" onclick="location.href='vid'" style="border:1.5px solid #bfe3d0;background:linear-gradient(135deg,#eefaf3,#fff);">
-      <div class="kc-ic" style="background:linear-gradient(145deg,#34c77b,#1f9f5e);"><div class="kc-lt"><span>НСВ</span><i></i><b>СВ</b></div></div>
-      <div class="kc-tx"><div class="kc-t">Вид глагола — Mavzuli dars</div><div class="kc-s">НСВ/СВ fe'llar · qoidalar · 11 ta mashq</div></div>
-      <span style="position:absolute;top:10px;right:12px;background:#25c274;color:#fff;font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;">BEPUL</span>
-      <div class="kurs-arrow">›</div>
+
+    <div class="hm-lab"><b>Qo'shimcha bo'limlar</b><i></i></div>
+
+    <div class="hm-row">
+      <div class="kurs-card g tal" data-sec="talaffuz" onclick="openVideos('talaffuz')"
+           style="background:linear-gradient(140deg,#35bdf0,#1b7fa8);padding:15px;">
+        <div class="kc-ic" style="width:42px;height:42px;border-radius:13px;"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg></div>
+        <div class="kc-tx" style="margin-top:10px;"><div class="kc-t" style="font-size:15px;">Talaffuz</div><div class="kc-s" style="font-size:11.5px;">Harf, unli, urg'u</div></div>
+      </div>
+      <div class="kurs-card g fund" data-sec="fundament" onclick="openVideos('fundament')"
+           style="background:linear-gradient(140deg,#3c5aa8,#15347e);padding:15px;">
+        <div class="kc-ic" style="width:42px;height:42px;border-radius:13px;"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+        <div class="kc-tx" style="margin-top:10px;"><div class="kc-t" style="font-size:15px;">Fundament</div><div class="kc-s" style="font-size:11.5px;">Rod, zamon, padej</div></div>
+      </div>
     </div>
-    -->
-    <div class="kurs-card a1" data-sec="a1" onclick="openKurs('A1-A2')">
-      <div class="kc-ic ic-blue"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
-      <div class="kc-tx"><div class="kc-t" id="ui-clabel">A1 — A2 · Asosiy kurs</div><div class="kc-s" id="ui-cdesc">Boshlang'ich daraja · 60 kun</div></div>
-      <div class="kurs-lock">🔒</div><div class="kurs-arrow">›</div>
+
+    <div class="kurs-card g taq" onclick="show('s-taqlid-kurs')"
+         style="background:linear-gradient(135deg,#f7b733,#e8890c);">
+      <div class="kc-ic"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 18 0"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/></svg></div>
+      <div class="kc-tx"><div class="kc-t">Taqlid</div><div class="kc-s">Tinglang va ortidan takrorlang</div></div>
+      <div class="kurs-arrow">&rsaquo;</div>
     </div>
-    <div class="kurs-card b1" data-sec="b1" onclick="openKurs('B1-B2')">
-      <div class="kc-ic ic-red"><svg viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
-      <div class="kc-tx"><div class="kc-t">B1 — B2 · Ilg'or kurs</div><div class="kc-s">O'rta-yuqori daraja · 60 kun</div></div>
-      <div class="kurs-lock">🔒</div><div class="kurs-arrow">›</div>
+
+    <div class="hm-lab"><b>Sovg'a darslar</b><i></i></div>
+
+    <div class="hm-row">
+      <div class="kurs-card g vremya" onclick="location.href='vremya'" style="background:linear-gradient(140deg,#9b7bff,#6b4ef0);padding:15px;">
+        <span class="hm-sov">SOVG'A</span>
+        <div class="kc-ic" style="width:42px;height:42px;border-radius:13px;"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div>
+        <div class="kc-tx" style="margin-top:10px;"><div class="kc-t" style="font-size:15px;">Время</div><div class="kc-s" style="font-size:11.5px;">55 kartochka</div></div>
+      </div>
+      <div class="kurs-card g vid" onclick="location.href='vid'" style="background:linear-gradient(140deg,#44d68c,#1f9f5e);padding:15px;">
+        <span class="hm-sov" style="background:rgba(255,255,255,.26);">SOVG'A</span>
+        <div class="kc-ic" style="width:42px;height:42px;border-radius:13px;"><svg viewBox="0 0 24 24"><path d="M3 8h13l-3-3M21 16H8l3 3"/></svg></div>
+        <div class="kc-tx" style="margin-top:10px;"><div class="kc-t" style="font-size:15px;">Вид глагола</div><div class="kc-s" style="font-size:11.5px;">33 fe'l jufti</div></div>
+      </div>
     </div>
-    <div class="kurs-card tal" data-sec="talaffuz" onclick="openVideos('talaffuz')">
-      <div class="kc-ic ic-sky"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg></div>
-      <div class="kc-tx"><div class="kc-t">Talaffuz kursi</div><div class="kc-s">Rus harflari, unlilar va urg'u</div></div>
-      <div class="kurs-lock">🔒</div><div class="kurs-arrow">›</div>
+
+  </div>
+</div>
+
+<!-- TAQLID BO'LIMI -->
+<div class="screen" id="s-taqlid-kurs">
+  <div class="s-header">
+    <button class="back" onclick="show('s-home')">← Orqaga</button>
+    <div class="s-title">Taqlid</div>
+    <div class="s-sub">Tinglang va ortidan takrorlang</div>
+  </div>
+  <div style="overflow-y:auto;flex:1;padding:0 20px 32px;">
+    <div style="background:#fff8ec;border:1.5px solid #f3dcb2;border-radius:16px;padding:14px 16px;
+      font-size:13px;line-height:1.65;color:#8a5a06;margin-bottom:18px;">
+      Taqlid mashqlari har bir urokning <b>3- va 6-kunida</b> turadi. Zamira iborani o'qiydi —
+      siz pauzada ortidan takrorlaysiz va o'zingizni yozib olasiz.
     </div>
-    <div class="kurs-card fund" data-sec="fundament" onclick="openVideos('fundament')">
-      <div class="kc-ic ic-navy"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
-      <div class="kc-tx"><div class="kc-t">Rus tili fundamenti</div><div class="kc-s">Rod, zamonlar, padejlar</div></div>
-      <div class="kurs-lock">🔒</div><div class="kurs-arrow">›</div>
+    <div class="kurs-card g" onclick="openKurs('A1-A2')" style="background:linear-gradient(135deg,#3f6fff,#1b3fb8);">
+      <div class="kc-ic"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+      <div class="kc-tx"><div class="kc-t">A1 — A2 taqlidi</div><div class="kc-s">Har urokning 3- va 6-kuni</div></div>
+      <div class="kurs-arrow">&rsaquo;</div>
+    </div>
+    <div class="kurs-card g" onclick="openKurs('B1-B2')" style="background:linear-gradient(135deg,#ff6b5e,#c0392b);">
+      <div class="kc-ic"><svg viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
+      <div class="kc-tx"><div class="kc-t">B1 — B2 taqlidi</div><div class="kc-s">Har urokning 3- va 6-kuni</div></div>
+      <div class="kurs-arrow">&rsaquo;</div>
     </div>
   </div>
 </div>
@@ -1298,6 +1366,13 @@ function applyAccess(){
   });
   var pid=document.getElementById('pay-id');if(pid)pid.textContent=ACCESS.user_id||'—';
   var sn=document.getElementById('streakNum');if(sn)sn.textContent=(ACCESS.streak!=null?ACCESS.streak:0);
+  try{
+    var nm=document.getElementById('hm-name');
+    var fn=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.first_name)||'';
+    if(nm)nm.textContent=fn?('Salom, '+fn):'Salom!';
+    var st=document.getElementById('hm-streak'), k=(ACCESS.streak!=null?ACCESS.streak:0);
+    if(st)st.textContent=k>0?(k+' kun ketma-ket shug\u2019ullanyapsiz'):'Bugun ham 30 daqiqa';
+  }catch(e){}
   setKursProg('a1',ACCESS.completed_a1,ACCESS.avail_a1);
   setKursProg('b1',ACCESS.completed_b1,ACCESS.avail_b1);
 }
@@ -1306,6 +1381,8 @@ function setKursProg(cls,done,avail){
   var fill=card.querySelector('.kurs-prog-fill');if(!fill)return;
   var pct=(avail&&avail>0)?Math.min(100,Math.round((done||0)/avail*100)):0;
   fill.style.width=pct+'%';
+  var lab=card.querySelector('.kurs-prog-lab');
+  if(lab)lab.textContent=(done||0)+' / '+(avail||0)+' kun';
 }
 function loadAccess(cb){
   fetch('/api/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:INIT_DATA})})

@@ -1144,6 +1144,10 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
 .utq-m.bad{border-color:#e42a3b;background:#fdecec;}
 
 .utq-prompts{margin:0 0 14px;padding-left:20px;color:#15347e;font-size:15.5px;line-height:2;font-weight:600;}
+.utq-blk{background:#f7f9ff;border:1px solid #e2e8f5;border-left:4px solid #8b6bff;border-radius:14px;
+  padding:14px 16px;margin:0 0 12px;}
+.utq-blk-h{font-size:11.5px;font-weight:900;letter-spacing:.09em;color:#6b4ef0;margin-bottom:9px;}
+.utq-blk-b{white-space:pre-wrap;font-size:15.5px;line-height:1.8;color:#15347e;font-weight:600;}
 .utq-req{font-size:12px;font-weight:800;color:#8b6bff;margin-bottom:10px;letter-spacing:.02em;}
 .utq-area{width:100%;min-height:170px;border:2px solid #dbe4f7;border-radius:18px;padding:16px;
   font:15.5px/1.7 'Inter',sans-serif;color:#15347e;resize:vertical;outline:none;background:#fff;}
@@ -2221,10 +2225,9 @@ function openGapiruvMenu(){
   var anyTq=showVid||showAud||hasTqT;
   if(elE)elE.style.display=anyTq?'none':'';
   if(elD)elD.style.display=anyTq?'':'none';
-  /* Taqlid faqat 3 va 6-kunda (matn kuni). 8-kundan keyin eskicha. */
+  /* Taqlid Gapirish bo'limidan butunlay olib tashlandi */
   var gpt=document.getElementById('gp-taqlid');
-  if(gpt){var _d=window.curDay||1;
-    gpt.style.display=(newStruct(_d)&&dayKind(_d)!=='matn')?'none':'';}
+  if(gpt)gpt.style.display='none';
   show('s-gapiruv-menu');
 }
 /* ===== TAKROR · kartochkalar ===== */
@@ -3449,14 +3452,40 @@ function utMatch(el) {
 }
 
 /* ===================== WRITE ===================== */
+/* ko'p qatorli prompt (PDF dagi dialog, ro'yxat, anketa) — qatorlar saqlanadi */
+function utMulti(s) {
+  var txt = String(s == null ? '' : s);
+  if (txt.indexOf('\n') < 0) return null;
+  var lines = txt.split('\n'), head = '';
+  var first = (lines[0] || '').trim();
+  var letters = first.replace(/[^A-Za-z\u0400-\u04FF]/g, '');
+  if (letters.length > 1 && letters === letters.toUpperCase() && first.length <= 95) {
+    head = first; lines = lines.slice(1);
+  }
+  var body = lines.join('\n').replace(/^\n+/, '').replace(/\n+$/, '');
+  return '<div class="utq-blk">' + (head ? '<div class="utq-blk-h">' + utEsc(head) + '</div>' : '') +
+         '<div class="utq-blk-b">' + utEsc(body) + '</div></div>';
+}
+function utPromptsHtml(list) {
+  var out = '', buf = [];
+  function flush() {
+    if (!buf.length) return;
+    out += '<ul class="utq-prompts">' + buf.map(function (x) { return '<li>' + utEsc(x) + '</li>'; }).join('') + '</ul>';
+    buf = [];
+  }
+  (list || []).forEach(function (p) {
+    var m = utMulti(p);
+    if (m) { flush(); out += m; } else { buf.push(p); }
+  });
+  flush();
+  return out;
+}
 function utScreenWrite() {
   var t = UT.t, b = document.getElementById('ut-body');
   var minS = t.minSent || (t.prompts || []).length || 2, minC = t.minChars || 60;
-  var ph = '';
-  (t.prompts || []).forEach(function (p) { ph += '<li>' + utEsc(p) + '</li>'; });
   b.innerHTML = '<div class="utq-kick">' + utEsc(t.title || UT_LABEL.write) + '</div>' +
     '<div class="utq-ask">Javobingizni yozing</div>' +
-    '<ul class="utq-prompts">' + ph + '</ul>' +
+    utPromptsHtml(t.prompts) +
     '<div class="utq-req">Kamida ' + minS + ' ta gap · ' + minC + ' ta belgi</div>' +
     '<textarea class="utq-area" id="utq-area" placeholder="Rus tilida yozing..."></textarea>' +
     (t.sample ? '<button class="utq-samp-b" id="utq-sb" onclick="utSample()">💡 Namunani ko\'rish</button>' +

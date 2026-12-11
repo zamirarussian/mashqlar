@@ -499,12 +499,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
       </div>
     </div>
 
-    <div class="kurs-card g taq" onclick="show('s-taqlid-kurs')"
-         style="background:linear-gradient(135deg,#f7b733,#e8890c);">
-      <div class="kc-ic"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 18 0"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/></svg></div>
-      <div class="kc-tx"><div class="kc-t">Taqlid</div><div class="kc-s">Tinglang va ortidan takrorlang</div></div>
-      <div class="kurs-arrow">&rsaquo;</div>
-    </div>
+    <!-- Taqlid kartasi olib tashlandi -->
 
     <div class="hm-lab"><b>Sovg'a darslar</b><i></i></div>
 
@@ -524,31 +519,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
   </div>
 </div>
 
-<!-- TAQLID BO'LIMI -->
-<div class="screen" id="s-taqlid-kurs">
-  <div class="s-header">
-    <button class="back" onclick="show('s-home')">← Orqaga</button>
-    <div class="s-title">Taqlid</div>
-    <div class="s-sub">Tinglang va ortidan takrorlang</div>
-  </div>
-  <div style="overflow-y:auto;flex:1;padding:0 20px 32px;">
-    <div style="background:#fff8ec;border:1.5px solid #f3dcb2;border-radius:16px;padding:14px 16px;
-      font-size:13px;line-height:1.65;color:#8a5a06;margin-bottom:18px;">
-      Taqlid mashqlari har bir urokning <b>3- va 6-kunida</b> turadi. Zamira iborani o'qiydi —
-      siz pauzada ortidan takrorlaysiz va o'zingizni yozib olasiz.
-    </div>
-    <div class="kurs-card g" onclick="openKurs('A1-A2')" style="background:linear-gradient(135deg,#3f6fff,#1b3fb8);">
-      <div class="kc-ic"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
-      <div class="kc-tx"><div class="kc-t">A1 — A2 taqlidi</div><div class="kc-s">Har urokning 3- va 6-kuni</div></div>
-      <div class="kurs-arrow">&rsaquo;</div>
-    </div>
-    <div class="kurs-card g" onclick="openKurs('B1-B2')" style="background:linear-gradient(135deg,#ff6b5e,#c0392b);">
-      <div class="kc-ic"><svg viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
-      <div class="kc-tx"><div class="kc-t">B1 — B2 taqlidi</div><div class="kc-s">Har urokning 3- va 6-kuni</div></div>
-      <div class="kurs-arrow">&rsaquo;</div>
-    </div>
-  </div>
-</div>
+<!-- Taqlid bo'limi olib tashlandi -->
 
 <!-- VIDEO RO'YXATI -->
 <div class="screen" id="s-paywall">
@@ -674,7 +645,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
     </div>
     <div class="mashq-card" id="mc-gapiruv" onclick="openGapiruvMenu()">
       <div class="mashq-icon-big" style="background:#e8f5ff;">🗣</div>
-      <div style="flex:1;"><div class="mashq-name" id="lbl-speaking">Gapirish vazifasi</div><div class="mashq-desc">Taqlid, savollar, AI suhbat</div></div>
+      <div style="flex:1;"><div class="mashq-name" id="lbl-speaking">Gapirish vazifasi</div><div class="mashq-desc">Savollar, topshiriqlar, AI suhbat</div></div>
       <div id="ms-gapiruv"><div class="status-arrow">›</div></div>
     </div>
     <div class="mashq-card" id="mc-grammar" onclick="openExercise('grammar')">
@@ -854,11 +825,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
       <div style="flex:1;"><div class="mashq-name">Matn</div><div class="mashq-desc" id="matn-desc">O'qish uchun matn</div></div>
       <div class="status-arrow">›</div>
     </div>
-    <div class="mashq-card" onclick="openDialog()">
-      <div class="mashq-icon-big" style="background:#e7f6ee;">🗨️</div>
-      <div style="flex:1;"><div class="mashq-name">Dialog</div><div class="mashq-desc">Mavzu bo'yicha suhbat</div></div>
-      <div class="status-arrow">›</div>
-    </div>
+    <!-- Dialog kartasi olib tashlandi -->
   </div>
 </div>
 
@@ -2955,10 +2922,10 @@ function takrorBaseDay(d){var n=parseInt(d,10);return (n<=3)?1:4;}
 function hasTakror(d){var k=dayKind(d);return newStruct(d)&&(k==='audio'||k==='matn');}
 var KIND_NAME={dars:'📘 Dars kuni',audio:'🎧 Audirovanie kuni',matn:'📖 O\'qish kuni',exam:'🎓 Imtihon kuni',old:''};
 var KIND_ORDER={
-  old:['mc-talaffuz','mc-lugat','mc-formula','mc-audio','mc-gapiruv','mc-grammar','mc-yuqori','mc-reading','mc-taqlid','mc-tasks','mc-imtihon'],
-  dars:['mc-gapiruv','mc-lugat','mc-formula','mc-grammar','mc-yuqori','mc-tasks'],
-  audio:['mc-gapiruv','mc-audio','mc-tasks','mc-takror','mc-yuqori'],
-  matn:['mc-gapiruv','mc-reading','mc-taqlid','mc-takror','mc-yuqori','mc-tasks'],
+  old:['mc-talaffuz','mc-lugat','mc-formula','mc-audio','mc-grammar','mc-yuqori','mc-reading','mc-gapiruv','mc-tasks','mc-imtihon'],
+  dars:['mc-lugat','mc-formula','mc-grammar','mc-yuqori','mc-gapiruv','mc-tasks'],
+  audio:['mc-audio','mc-tasks','mc-takror','mc-yuqori','mc-gapiruv'],
+  matn:['mc-reading','mc-takror','mc-yuqori','mc-gapiruv','mc-tasks'],
   exam:['mc-imtihon']
 };
 function orderMenuCards(kind){
@@ -2986,8 +2953,9 @@ function applyDayTasks(){
   var map={vocab:'mc-lugat',formula:'mc-formula',audio:'mc-audio',speaking:'mc-gapiruv',grammar:'mc-grammar',reading:'mc-reading'};
   for(var k in map){var el=document.getElementById(map[k]);if(!el)continue;
     var on=loaded&&!isExam&&(allow.indexOf(k)!==-1);el.style.display=on?'':'none';}
+  /* Taqlid mashqlar ro'yxatidan butunlay olib tashlandi */
   var mtq=document.getElementById('mc-taqlid');
-  if(mtq)mtq.style.display=(loaded&&newStruct(window.curDay||1)&&kind==='matn')?'':'none';
+  if(mtq)mtq.style.display='none';
   var myq=document.getElementById('mc-yuqori');
   if(myq){var _hg=(getActiveGrammar()||[]).filter(function(x){return x.high;});
     myq.style.display=(loaded&&!isExam&&_hg.length)?'':'none';

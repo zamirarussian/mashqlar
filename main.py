@@ -3548,7 +3548,7 @@ function vMove(btn,dir){var c=btn.closest('.vcard');var s=dir<0?c.previousElemen
 function vTask(id){var inp=document.createElement('input');inp.type='file';inp.accept='application/pdf';inp.onchange=function(){if(!inp.files.length)return;var fd=new FormData();fd.append('id',id);fd.append('file',inp.files[0]);fetch('/admin/video-task',{method:'POST',body:fd}).then(function(r){return r.json();}).then(function(j){if(j&&j.ok)vLoad(vSec);else alert('Xato');});};inp.click();}
 function vSave(){var cards=document.querySelectorAll('#videoList .vcard');var lessons=[];cards.forEach(function(c){lessons.push({id:c.dataset.id,title:c.querySelector('.v-title').value,descr:c.querySelector('.v-descr').value,youtube_url:c.querySelector('.v-yt').value});});
   fetch('/admin/video-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lessons:lessons})}).then(function(r){if(r.ok){var m=document.getElementById('vm');m.style.display='block';setTimeout(function(){m.style.display='none';},1500);}else alert('Xato');});}
-function applyTheme(t){var b=document.getElementById('themeBtn');if(t==='light'){document.body.classList.add('light');b.textContent='☀️ Oq fon';}else{document.body.classList.remove('light');b.textContent='🌙 Qora fon';}}
+function applyTheme(t){var b=document.getElementById('themeBtn');if(t==='light'){document.body.classList.add('light');b.textContent='🌙 Qora fon';}else{document.body.classList.remove('light');b.textContent='☀️ Oq fon';}}
 function toggleTheme(){var t=document.body.classList.contains('light')?'dark':'light';try{localStorage.setItem('admin_theme',t);}catch(e){}applyTheme(t);}
 (function(){var t='dark';try{t=localStorage.getItem('admin_theme')||'dark';}catch(e){}applyTheme(t);})();
 

@@ -4010,9 +4010,9 @@ var SCHEMA={
   grammar:[{k:'group',l:'Mavzu guruhi (AI to\\'ldiradi)',full:1},{k:'title',l:'Mavzu',full:1},{k:'sub',l:'Izoh',full:1},{k:'intro',l:'Kirish izohi',a:1,full:1},{k:'table',l:'Jadval: 1-qator = sarlavhalar, kataklar | bilan ajratiladi',lines:1,full:1},{k:'note',l:'VNIMANIE izohi',a:1,full:1},{k:'base',l:'Asos shakl'},{k:'res',l:'Natija shakl'},{k:'example',l:'Misol',a:1},{k:'high',l:'Yuqoriroq daraja? (true/false)'}],
   speaking_questions:[{k:'title',l:'Savol (rus)',full:1},{k:'desc',l:'Izoh (uz)'},{k:'format',l:'Format'},{k:'answer',l:'Namuna javob (rus)',a:1,full:1}],
   audio_questions:[{k:'q',l:'Savol',full:1},{k:'options',l:'Variantlar (har qatorda bitta)',lines:1,full:1},{k:'correct',l:"To'g'ri variant raqami"}],
-  phonetics:[{k:'title',l:'Mavzu (mas. Звуки Ы и И)',full:1},{k:'intro',l:'Izoh (uz)',a:1,full:1},{k:'pairs',l:'Juft so\'zlar: har qatorda  rus1 | uz1 | rus2 | uz2',lines:1,full:1},{k:'note',l:'ЗАПОМНИТЕ izohi (uz)',a:1,full:1}],
-  mistakes:[{k:'wrong',l:'Noto\'g\'ri (rus)',full:1},{k:'right',l:'To\'g\'ri (rus)',full:1},{k:'why',l:'Nega (uz)',a:1,full:1}],
-  can_do:[{k:'t',l:'Nimani o\'rgandingiz (uz)',full:1}],
+  phonetics:[{k:'title',l:'Mavzu (mas. Звуки Ы и И)',full:1},{k:'intro',l:'Izoh (uz)',a:1,full:1},{k:'pairs',l:'Juft so\\'zlar: har qatorda  rus1 | uz1 | rus2 | uz2',lines:1,full:1},{k:'note',l:'ЗАПОМНИТЕ izohi (uz)',a:1,full:1}],
+  mistakes:[{k:'wrong',l:'Noto\\'g\\'ri (rus)',full:1},{k:'right',l:'To\\'g\\'ri (rus)',full:1},{k:'why',l:'Nega (uz)',a:1,full:1}],
+  can_do:[{k:'t',l:'Nimani o\\'rgandingiz (uz)',full:1}],
   audio_scripts:[{k:'slot',l:'Audio raqami (1, 2 yoki 3)'},{k:'title',l:'Audio sarlavhasi',full:1},{k:'ru',l:'Skript (rus)',a:1,full:1},{k:'uz',l:"Skript tarjimasi (uz)",a:1,full:1}],
   writing_tasks:[{k:'ru',l:'Ruscha matn (topshiriq)',a:1,full:1},{k:'uz',l:"O'zbekcha matn (tarjima)",a:1,full:1},{k:'sample',l:'Misol / Namuna javob (rus)',a:1,full:1}],
   reading_tasks:[{k:'q',l:'Gap (rus)',full:1},{k:'answer',l:'Javob: 1 = Правда, 0 = Не правда'}],
@@ -4169,10 +4169,10 @@ async function uploadAudio(slot,inp,btn){
   var r=await fetch('/admin/upload-audio',{method:'POST',body:fd});btn.disabled=false;btn.textContent='Yuklash';
   if(r.ok){load();}else{var j=await r.json().catch(function(){return{};});alert('Xato: '+(j.error||r.status));}
 }
-var W1KIND={1:'Dars kuni — Lug\'at, Grammatika, Nutq formulalari, Gapirish',
+var W1KIND={1:'Dars kuni — Lug\\'at, Grammatika, Nutq formulalari, Gapirish',
             2:'Audirovanie kuni — Audio, Gapirish',
             3:"O'qish kuni — O'qish, Gapirish, Taqlid",
-            4:'Dars kuni — Lug\'at, Grammatika, Nutq formulalari, Gapirish',
+            4:'Dars kuni — Lug\\'at, Grammatika, Nutq formulalari, Gapirish',
             5:'Audirovanie kuni — Audio, Gapirish',
             6:"O'qish kuni — O'qish, Gapirish, Taqlid",
             7:'Imtihon kuni'};
@@ -4193,11 +4193,11 @@ async function runEnrich(btn){
     btn.disabled=false; btn.textContent=ob;
     if(!j.ok){alert('Xato: '+(j.error||r.status));return;}
     var NL=String.fromCharCode(10);
-    var m=['Belgilar qo\'yildi.'];
+    var m=['Belgilar qo\\'yildi.'];
     m.push("So'zlar: "+(j.vocab-j.passive)+' ta aktiv, '+j.passive+' ta passiv');
     m.push('Iboralar: '+(j.formulas-j.formulas_passive)+' ta aktiv, '+j.formulas_passive+' ta passiv');
     m.push('Grammatika: '+(j.grammar-j.grammar_high)+' ta qoida, '+j.grammar_high+' ta yuqoriroq daraja');
-    if(!j.pdf)m.push('Diqqat: saqlangan PDF topilmadi — aktiv/passiv aniqlanmagan bo\'lishi mumkin.');
+    if(!j.pdf)m.push('Diqqat: saqlangan PDF topilmadi — aktiv/passiv aniqlanmagan bo\\'lishi mumkin.');
     if(j.after&&j.after.length){m.push('');m.push('Qolgan kamchiliklar:');
       for(var i=0;i<j.after.length;i++)m.push('  - '+j.after[i]);}
     alert(m.join(NL));
@@ -4904,7 +4904,7 @@ function load(){
   document.getElementById('list').innerHTML='<div class="empty">Yuklanmoqda...</div>';
   fetch('/admin/javoblar-list?level='+lv+'&day='+dy).then(function(r){return r.json();}).then(function(j){
     if(!j.ok){document.getElementById('list').innerHTML='<div class="empty">Xato</div>';return;}
-    if(!j.items.length){document.getElementById('list').innerHTML='<div class="empty">Hozircha javob yo\'q</div>';return;}
+    if(!j.items.length){document.getElementById('list').innerHTML='<div class="empty">Hozircha javob yo\\'q</div>';return;}
     var h='';
     j.items.forEach(function(it){
       var ai=it.ai, sc=(ai&&typeof ai.score==='number')?ai.score:null;
@@ -4912,7 +4912,7 @@ function load(){
       h+='<div class="card"><div class="hd"><span class="who">'+esc(it.name)+'</span>'+
          '<span class="meta">'+esc(it.level)+' &middot; '+it.day+'-kun &middot; '+esc(it.title||('#'+(it.idx+1)))+
          ' &middot; '+esc(it.at)+'</span>'+
-         (sc===null?'<span class="score s-mid" style="margin-left:auto;">AI yo\'q</span>':'<span class="score '+cls+'">'+sc+' / 10</span>')+
+         (sc===null?'<span class="score s-mid" style="margin-left:auto;">AI yo\\'q</span>':'<span class="score '+cls+'">'+sc+' / 10</span>')+
          '</div><div class="ans">'+esc(it.answer)+'</div>';
       if(ai){
         if(ai.good) h+='<div class="good">\u2713 '+esc(ai.good)+'</div>';
@@ -4923,11 +4923,11 @@ function load(){
                (e.why?'<div class="y">'+esc(e.why)+'</div>':'')+'</div>';
           });
         }
-        if(ai.fixed){h+='<div class="sec">To\'g\'rilangan matn</div><div class="fixed">'+esc(ai.fixed)+'</div>';}
+        if(ai.fixed){h+='<div class="sec">To\\'g\\'rilangan matn</div><div class="fixed">'+esc(ai.fixed)+'</div>';}
         if(ai.advice) h+='<div class="adv">\u2192 '+esc(ai.advice)+'</div>';
       }
-      h+='<div class="sec">O\'qituvchi izohi</div>'+
-         '<textarea class="note" id="n'+it.id+'" placeholder="O\'quvchiga izoh...">'+esc(it.note)+'</textarea>'+
+      h+='<div class="sec">O\\'qituvchi izohi</div>'+
+         '<textarea class="note" id="n'+it.id+'" placeholder="O\\'quvchiga izoh...">'+esc(it.note)+'</textarea>'+
          '<div class="row2"><button class="ghost" onclick="saveNote('+it.id+')">Izohni saqlash</button>'+
          '<span class="ok" id="o'+it.id+'">saqlandi</span></div></div>';
     });
@@ -5025,7 +5025,7 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 
 function render(){
   var h='';
-  if(!TASKS.length){ h='<div class="card" style="color:#98a2bb;">Hozircha mashq yo\'q.</div>'; }
+  if(!TASKS.length){ h='<div class="card" style="color:#98a2bb;">Hozircha mashq yo\\'q.</div>'; }
   TASKS.forEach(function(t,i){
     var n=0, p='';
     if(t.type==='write'){ n=(t.prompts||[]).length; p=(t.prompts||[]).slice(0,3).map(esc).join('<br>'); }
@@ -5052,12 +5052,12 @@ function toggleJson(){
   var c=document.getElementById('jsonCard'), b=document.getElementById('jsBtn');
   var on = c.style.display==='none';
   c.style.display = on?'block':'none';
-  b.textContent = on?'JSON ni yashirish':'JSON ni ko\'rsatish';
+  b.textContent = on?'JSON ni yashirish':'JSON ni ko\\'rsatish';
 }
 function applyJson(){
   try{ var v=JSON.parse(document.getElementById('js').value);
-    if(!Array.isArray(v)) throw new Error('massiv bo\'lishi kerak');
-    TASKS=v; render(); msg('m','ok','JSON qo\'llandi: '+TASKS.length+' ta mashq.');
+    if(!Array.isArray(v)) throw new Error('massiv bo\\'lishi kerak');
+    TASKS=v; render(); msg('m','ok','JSON qo\\'llandi: '+TASKS.length+' ta mashq.');
   }catch(e){ msg('m','err','JSON xato: '+e.message); }
 }
 function loadCur(){
@@ -5066,7 +5066,7 @@ function loadCur(){
   fetch('/admin/urok-get?level='+lv+'&day='+dy).then(function(r){return r.json();}).then(function(j){
     if(!j.ok){ msg('m','err',j.error||'Xato'); return; }
     TASKS=j.tasks||[]; document.getElementById('ut').value=j.urok_title||''; render();
-    msg('m', TASKS.length?'ok':'info', TASKS.length? ('Bazada '+TASKS.length+' ta mashq bor.') : 'Bu kunda hali mashq yo\'q.');
+    msg('m', TASKS.length?'ok':'info', TASKS.length? ('Bazada '+TASKS.length+' ta mashq bor.') : 'Bu kunda hali mashq yo\\'q.');
   }).catch(function(e){ msg('m','err','Xato: '+e.message); });
 }
 function runAI(){
@@ -5074,7 +5074,7 @@ function runAI(){
   if(!f){ msg('m','err','Avval PDF tanlang.'); return; }
   var lv=document.getElementById('lv').value, dy=document.getElementById('dy').value;
   var b=document.getElementById('aiBtn'); b.disabled=true; b.textContent='AI ishlayapti...';
-  msg('m','info','PDF o\'qilmoqda, AI mashqlarni ajratyapti. Bu 20-60 soniya olishi mumkin.');
+  msg('m','info','PDF o\\'qilmoqda, AI mashqlarni ajratyapti. Bu 20-60 soniya olishi mumkin.');
   var fd=new FormData(); fd.append('level',lv); fd.append('day',dy); fd.append('file',f);
   fetch('/admin/urok-ai',{method:'POST',body:fd}).then(function(r){return r.json();}).then(function(j){
     b.disabled=false; b.textContent='AI bilan ajratish';
@@ -5082,11 +5082,11 @@ function runAI(){
     TASKS=j.tasks||[];
     if(j.urok_title && !document.getElementById('ut').value) document.getElementById('ut').value=j.urok_title;
     render();
-    msg('m', TASKS.length?'ok':'err', TASKS.length? (TASKS.length+' ta mashq ajratildi. Ko\'rib chiqing va Saqlang.') : 'Mashq topilmadi. PDF boshqa formatda bo\'lishi mumkin.');
+    msg('m', TASKS.length?'ok':'err', TASKS.length? (TASKS.length+' ta mashq ajratildi. Ko\\'rib chiqing va Saqlang.') : 'Mashq topilmadi. PDF boshqa formatda bo\\'lishi mumkin.');
   }).catch(function(e){ b.disabled=false; b.textContent='AI bilan ajratish'; msg('m','err','Xato: '+e.message); });
 }
 function saveAll(){
-  if(!TASKS.length){ msg('m2','err','Saqlanadigan mashq yo\'q.'); return; }
+  if(!TASKS.length){ msg('m2','err','Saqlanadigan mashq yo\\'q.'); return; }
   var lv=document.getElementById('lv').value, dy=document.getElementById('dy').value;
   var b=document.getElementById('saveBtn'); b.disabled=true;
   fetch('/admin/urok-save',{method:'POST',headers:{'Content-Type':'application/json'},

@@ -955,7 +955,93 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
   <div style="overflow-y:auto;flex:1;padding:0 20px 32px;">
     <div class="mat-slot" data-sec="speaking" style="margin-bottom:12px;"></div>
     <div class="task-slot" data-sec="speaking" style="margin-bottom:12px;"></div>
+    <div class="mashq-card" onclick="openAIChat()">
+      <div class="mashq-icon-big" style="background:linear-gradient(135deg,#8b6bff,#6b4ef0);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px;"><path d="M14 8a3 3 0 0 0-3 3v3a3 3 0 0 0 6 0v-3a3 3 0 0 0-3-3z"/><path d="M9 12v2a5 5 0 0 0 10 0v-2M14 19v3M11 22h6"/><path d="M5 5l.6 1.4L7 7l-1.4.6L5 9l-.6-1.4L3 7l1.4-.6z" fill="#fff" stroke="none"/></svg></div>
+      <div style="flex:1;"><div class="mashq-name">AI bilan gaplashish</div><div class="mashq-desc">Suhbatdosh bot — ruscha suhbat</div></div>
+      <div class="status-arrow">›</div>
+    </div>
+    <button class="ex-done-btn" onclick="markGapiruvDone()">Gapirishni yakunladim ✓</button>
+  </div>
+</div>
 
+<!-- TAKROR · KARTOCHKALAR -->
+<div class="screen" id="s-takror">
+  <div class="s-header">
+    <button class="back" onclick="show('se-menu')">← Mashqlar</button>
+    <div class="s-title">Takror</div>
+    <div class="s-sub" id="tk-sub">Kartochkalar</div>
+  </div>
+  <div style="overflow-y:auto;flex:1;padding:0 20px 32px;">
+    <div style="background:#eef7f1;border:1.5px solid #bfe3cd;border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#1d5c38;">
+      🔁 Kartochkani bosing — tarjimasi va misol chiqadi. Urok so'zlarini 1, 3, 7 va 14 kundan keyin qayta takrorlang.
+    </div>
+    <div id="tk-body"></div>
+    <button class="ex-done-btn" onclick="markTakrorDone()">Takrorladim ✓</button>
+  </div>
+</div>
+
+<div class="screen" id="s-savollar">
+  <div class="s-header">
+    <button class="back" onclick="show('s-gapiruv-menu')">← Orqaga</button>
+    <div class="s-title">Savollarga javob</div>
+    <div class="s-sub">Mavzuga oid savollar</div>
+  </div>
+  <div style="overflow-y:auto;flex:1;padding:0 20px 32px;">
+    <div style="background:#fff8ec;border:1.5px solid #fad99a;border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#7a4a00;">
+      🎤 Har bir savolga ruscha javob bering. Audio yozib yuboring — kamida 2-3 gap.
+    </div>
+    <div id="savollar-list"></div>
+    <button class="ex-done-btn" onclick="markGapiruvDone()">Bajardim ✓</button>
+  </div>
+</div>
+
+<!-- PROFIL -->
+<div class="screen" id="sprofil">
+  <div class="profil-hero">
+    <button class="profil-back-btn" onclick="show('s-home')">← Orqaga</button>
+    <div class="profil-avatar-wrap">
+      <div class="profil-ava" id="prof-ava">👤</div>
+      <div class="profil-name" id="prof-name">Foydalanuvchi</div>
+      <div class="profil-stars" id="prof-ball">⭐ 0 ball</div>
+    </div>
+    <div class="profil-btns-row">
+      <button class="profil-action-btn blue" onclick="inviteFriend()">👥 Do'stlarni taklif qilish</button>
+      <button class="profil-action-btn outline" onclick="shareProfile()">🔗 Profilni ulashish</button>
+    </div>
+  </div>
+  <div class="profil-scroll">
+    <div class="profil-body-scroll">
+      <div id="prof-schedule" style="display:none;background:linear-gradient(135deg,#1f54e0,#15347e);color:#fff;border-radius:18px;padding:16px;margin-bottom:14px;">
+        <div style="font-size:11px;opacity:.85;font-weight:700;letter-spacing:.4px;">🎓 USTOZ BILAN O'QIYSIZ</div>
+        <div style="font-size:17px;font-weight:800;margin-top:2px;" id="prof-curator">Ustoz bilan</div>
+        <div style="font-size:13px;opacity:.95;margin-top:10px;" id="prof-days-txt"></div>
+      </div>
+      <div class="streak-big-card">
+        <div class="streak-icon-big">🔥</div>
+        <div class="streak-num-big" id="prof-streak-big">0</div>
+        <div class="streak-label">kun davomiylik</div>
+      </div>
+      <div class="calendar-card">
+        <div class="cal-header">
+          <button class="cal-nav" onclick="calNav(-1)">‹</button>
+          <div class="cal-month" id="cal-month">—</div>
+          <button class="cal-nav" onclick="calNav(1)">›</button>
+        </div>
+        <div class="cal-days-header">
+          <div class="cal-day-lbl">Du</div><div class="cal-day-lbl">Se</div>
+          <div class="cal-day-lbl">Ch</div><div class="cal-day-lbl">Pa</div>
+          <div class="cal-day-lbl">Ju</div>
+          <div class="cal-day-lbl" style="color:#ef4444;">Sh</div>
+          <div class="cal-day-lbl" style="color:#ef4444;">Ya</div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+      <div class="stat-row">
+        <div class="pstat"><div class="pstat-num amber" id="ps-streak">0</div><div class="pstat-lbl">🔥 Davomiylik</div></div>
+        <div class="pstat"><div class="pstat-num green" id="ps-done">0</div><div class="pstat-lbl">✅ Tugallangan kun</div></div>
+        <div class="pstat"><div class="pstat-num blue" id="ps-words">0</div><div class="pstat-lbl">📖 O'rganilgan so'z</div></div>
+        <div class="pstat"><div class="pstat-num" id="ps-total">0</div><div class="pstat-lbl">📅 Jami kun</div></div>
+      </div>
     </div>
   </div>
 </div>

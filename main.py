@@ -2614,7 +2614,7 @@ def admin():
            {'owner': 'Egasi — hammasi', 'jurnal': 'Jurnal admin — butun jurnal',
             'teacher': 'Ustoz — darslar + o\'z jurnali'}.get(a['role'], a['role']),
            esc(a['username']))
-        for a in admins) or "<div class='muted' style='padding:8px'>Hali ustoz qo'shilmagan</div>"
+        for a in admins) or "<div class='muted' style='padding:8px'>Hali kurator qo'shilmagan</div>"
     files = get_lesson_files()
     n_a1 = sum(1 for x in files if str(x['level']).upper().startswith('A'))
     n_b1 = sum(1 for x in files if str(x['level']).upper().startswith('B'))
@@ -2987,7 +2987,7 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
   <button class="nav-item" data-jur="1" data-panel="jurnal" onclick="nav(this);loadJurnal();">📋 Jurnal</button>
   <button class="nav-item" data-owner="1" data-panel="segments" onclick="nav(this);loadSegments();">📨 Eslatmalar</button>
   <button class="nav-item" data-owner="1" data-panel="ui" onclick="nav(this)">🎨 Interfeys matnlari</button>
-  <button class="nav-item" data-owner="1" data-panel="admins" onclick="nav(this)">🛡️ Adminlar</button>
+  <button class="nav-item" data-owner="1" data-panel="admins" onclick="nav(this)">🛡️ Kuratorlar va adminlar</button>
   <button class="nav-item" data-owner="1" data-panel="settings" onclick="nav(this)">⚙️ Sozlamalar</button>
   <div class="side-bottom">
     <button class="nav-item" onclick="toggleTheme()" id="themeBtn">🌙 Qora fon</button>
@@ -3390,9 +3390,9 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
     </div>
   </div>
   <div class="panel" id="p-admins">
-    <h1>Adminlar</h1>
+    <h1>Kuratorlar va adminlar</h1>
     <div class="section">
-      <h2>Ustoz qo'shish</h2>
+      <h2>Kurator (ustoz) qo'shish</h2>
       <div id="am" class="msg">Qo'shildi!</div>
       <div class="hint">Rolni tanlang. <b>Ustoz</b> — Darslar va faqat <u>o'ziga biriktirilgan</u> o'quvchilar jurnali.
       <b>Jurnal admin</b> — faqat Jurnal bo'limi, lekin <u>butun jurnal</u> (hamma kurator, hamma guruh). Ekspert uchun shu.</div>
@@ -3409,7 +3409,7 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
       <button class="act" onclick="addAdmin()">+ Qo'shish</button>
     </div>
     <div class="section">
-      <h2>Mavjud adminlar</h2>
+      <h2>Mavjud kuratorlar va adminlar</h2>
       """ + rows_admins + """
     </div>
   </div>
@@ -3611,6 +3611,7 @@ function jrPct(s){if(!s.app_day)return 0;return Math.min(100,Math.round(s.ex_don
 function jrPc(p){return p>=70?'#0e8a73':(p>=40?'#b26a00':'#c0392b');}
 function jrDavPct(s){if(!s.l_all)return null;return Math.round(s.l_done*100/s.l_all);}
 
+function jrGoAdmins(){location.hash='admins';if(typeof openPanel==='function')openPanel('admins');window.scrollTo(0,0);}
 function jrTab(t){JR.tab=t;JR.gid=null;JR.uid=null;JR.form=null;
   document.querySelectorAll('.jr-tab').forEach(function(b){b.classList.toggle('on',b.dataset.jt===t);});
   jrLoad();
@@ -3622,7 +3623,11 @@ function jrBack(){jrTab(JR.tab);}
 /* ---------- 1. Kuratorlar va o'quvchilar ---------- */
 function jrOver(){jrGet('/admin/jur-overview',function(j){
   var st=j.stats||{};
-  var h="<div class='jr-stats'>"
+  var h="";
+  if(ROLE==='owner')h+="<div style='display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px'>"
+   +"<div class='muted' style='flex:1;min-width:0;font-size:12.5px'>Kuratorga dostup berish — «Kuratorlar va adminlar» bo’limida: login, parol va rol.</div>"
+   +"<button class='act' style='margin:0;width:auto' onclick='jrGoAdmins()'>+ Kurator qo’shish</button></div>";
+  h+="<div class='jr-stats'>"
    +jrStat(st.students||0,'o’quvchi','')
    +jrStat(st.groups||0,'guruh','#1f54e0')
    +jrStat(st.pay_wait||0,'to’lov kutilyapti','#b26a00')
@@ -3730,7 +3735,7 @@ function jrGFormRender(curs){var f=JR.form;
    +"<label style='margin-top:10px;display:block'>Kurator</label><select id='jf_cur'>"
    +curs.map(function(u){return "<option"+(u===f.curator?' selected':'')+">"+jrEsc(u)+"</option>";}).join('')
    +(curs.length?'':"<option value=''>— kurator yo'q —</option>")+"</select>"
-   +"<div class='hint' style='margin-top:6px'>Kurator ro'yxatda yo'qmi? Adminlar bo'limida qo'shiladi.</div>"
+   +"<div class='hint' style='margin-top:6px'>Kurator ro'yxatda yo'qmi? <span onclick='jrGoAdmins()' style='color:#2f63ee;font-weight:700;cursor:pointer'>Kurator qo'shish →</span></div>"
    +"<div class='row2' style='margin-top:10px'><div><label>Boshlanish sanasi</label><input type='date' id='jf_start' value=\\""+jrEsc(f.start||'')+"\\"></div>"
    +"<div><label>Oylik paket (dars)</label><input type='number' id='jf_paket' value='"+f.paket+"'></div></div>"
    +"<div class='row2' style='margin-top:10px'><div><label>Maks. o'quvchi</label><input type='number' id='jf_max' value='"+f.max+"'></div>"

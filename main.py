@@ -4151,31 +4151,6 @@ function renderAudio(audios){
     div.appendChild(inp);div.appendChild(btn);box.appendChild(div);
   });
 }
-function renderTaqlidAudio(audios){
-  audios=audios||{};var box=document.getElementById('taqlidAudioBox');if(!box)return;box.innerHTML='';
-  var div=document.createElement('div');div.className='aud';
-  var h='<b style="min-width:110px">Taqlid audio</b>';
-  if(audios.taqlid)h+='<audio controls preload="none" src="'+audios.taqlid+'"></audio>';else h+='<span class="hint">yuklanmagan</span>';
-  div.innerHTML=h;
-  var inp=document.createElement('input');inp.type='file';inp.accept='audio/*';inp.style.maxWidth='190px';
-  var btn=document.createElement('button');btn.className='up';btn.textContent='Yuklash';
-  btn.onclick=function(){uploadAudio('taqlid',inp,btn);};
-  div.appendChild(inp);div.appendChild(btn);box.appendChild(div);
-}
-async function uploadAudio(slot,inp,btn){
-  if(!inp.files.length)return alert('Fayl tanlang');
-  var fd=new FormData();fd.append('level',LEVEL);fd.append('day',DAY);fd.append('slot',slot);fd.append('file',inp.files[0]);
-  btn.disabled=true;btn.textContent='...';
-  var r=await fetch('/admin/upload-audio',{method:'POST',body:fd});btn.disabled=false;btn.textContent='Yuklash';
-  if(r.ok){load();}else{var j=await r.json().catch(function(){return{};});alert('Xato: '+(j.error||r.status));}
-}
-var W1KIND={1:'Dars kuni — Lug\\'at, Grammatika, Nutq formulalari, Gapirish',
-            2:'Audirovanie kuni — Audio, Gapirish',
-            3:"O'qish kuni — O'qish, Gapirish, Taqlid",
-            4:'Dars kuni — Lug\\'at, Grammatika, Nutq formulalari, Gapirish',
-            5:'Audirovanie kuni — Audio, Gapirish',
-            6:"O'qish kuni — O'qish, Gapirish, Taqlid",
-            7:'Imtihon kuni'};
 function showW1Note(){
   var el=document.getElementById('w1note');if(!el)return;
   var d=parseInt(DAY,10);
@@ -4213,13 +4188,11 @@ async function load(){
   document.getElementById('f_title').value=d.title||'';
   document.getElementById('f_razgovor_start').value=d.razgovor_start||'';
   var gv=d.grammar_video||'';document.getElementById('gv_on').checked=!!gv;var gu=document.getElementById('gv_url');gu.value=gv;gu.disabled=!gv;
-  document.getElementById('f_taqlid_type').value=d.taqlid_type||'audio';
-  document.getElementById('f_taqlid_video').value=d.taqlid_video||'';
   if(!d.writing_tasks||!d.writing_tasks.length){if(d.writing_task||d.writing_sample){d.writing_tasks=[{ru:'',uz:d.writing_task||'',sample:d.writing_sample||''}];}else if(d.writing&&(d.writing.task||d.writing.sample)){d.writing_tasks=[{ru:'',uz:d.writing.task||'',sample:d.writing.sample||''}];}}
   LISTS.forEach(function(n){document.getElementById('L_'+n).innerHTML='';(d[n]||[]).forEach(function(it){addCard(n,it);});});
   var et=d.enabled_tasks;document.querySelectorAll('.etask').forEach(function(c){c.checked=(!et)?true:(et.indexOf(c.dataset.t)!==-1);});
   MATERIALS=d.materials||{};setupMaterials();
-  renderAudio(d.audios);renderTaqlidAudio(d.audios);updateCounts();
+  renderAudio(d.audios);updateCounts();
   showW1Note();
 }
 async function saveLesson(toMenu){
@@ -4230,8 +4203,8 @@ async function saveLesson(toMenu){
     shadowing_uz:'',
     razgovor_start:document.getElementById('f_razgovor_start').value,
     grammar_video:(document.getElementById('gv_on').checked?document.getElementById('gv_url').value.trim():''),
-    taqlid_type:document.getElementById('f_taqlid_type').value,
-    taqlid_video:document.getElementById('f_taqlid_video').value.trim(),
+    taqlid_type:'audio',
+    taqlid_video:'',
     enabled_tasks:(et.length===6)?null:et,
     vocab:collect('vocab'),formulas:collect('formulas'),reading_texts:collect('reading_texts'),
     grammar:collect('grammar'),speaking_questions:collect('speaking_questions'),audio_questions:collect('audio_questions'),

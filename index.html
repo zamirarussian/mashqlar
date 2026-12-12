@@ -2910,15 +2910,18 @@ function loadDayAudios(d){
     .catch(function(){DAY_AUDIOS={};});
 }
 /* YANGI STRUKTURA faqat 1-haftada (1-7 kun). Qolgan kunlar eskicha ishlaydi. */
-function newStruct(d){var n=parseInt(d,10);return n>=1&&n<=7;}
+/* 7 kunlik sikl har haftada takrorlanadi: 8-kun = 2-haftaning 1-kuni */
+function newStruct(d){var n=parseInt(d,10);return n>=1;}
+function weekPos(d){var n=parseInt(d,10);return ((n-1)%7)+1;}
 function dayKind(d){var n=parseInt(d,10);
-  if(!newStruct(n))return (n%7===0)?'exam':'old';
-  if(n===7)return 'exam'; if(n===1||n===4)return 'dars'; if(n===2||n===5)return 'audio'; return 'matn';}
+  if(!newStruct(n))return 'old';
+  var p=weekPos(n);
+  if(p===7)return 'exam'; if(p===1||p===4)return 'dars'; if(p===2||p===5)return 'audio'; return 'matn';}
 var ALL_SEC=['vocab','formula','audio','speaking','grammar','reading'];
 var KIND_SEC={dars:['speaking','vocab','formula','grammar'],audio:['speaking','audio'],
               matn:['speaking','reading'],exam:[],old:ALL_SEC};
 /* takror — urokning birinchi kunidagi lug'at va iboralar; 2, 3, 5, 6-kunlarda */
-function takrorBaseDay(d){var n=parseInt(d,10);return (n<=3)?1:4;}
+function takrorBaseDay(d){var n=parseInt(d,10);var p=weekPos(n);var w=n-p+1;return (p<=3)?w:(w+3);}
 function hasTakror(d){var k=dayKind(d);return newStruct(d)&&(k==='audio'||k==='matn');}
 var KIND_NAME={dars:'📘 Dars kuni',audio:'🎧 Audirovanie kuni',matn:'📖 O\'qish kuni',exam:'🎓 Imtihon kuni',old:''};
 var KIND_ORDER={

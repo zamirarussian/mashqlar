@@ -278,6 +278,326 @@ AI_SYSTEM = (
     '"dialog":[{"sp":"A","ru":"","uz":""}]}'
 )
 
+
+# ============ AI QUVURI: BO'LAKLARGA AJRATILGAN CHAQIRUVLAR ============
+# Sabab: bitta ulkan JSON (58 so'z + 22 ibora + 7 jadval + matnlar) 16k token
+# chegarasidan oshib ketadi va yarmida uzilib qoladi. Shuning uchun har bo'lim
+# alohida, o'z byudjeti bilan so'raladi va parallel ishlaydi. Bittasi yiqilsa
+# qolganlari saqlanib qoladi.
+
+AI_RULES_COMMON = (
+    "O'zbekcha matnlarni FAQAT LOTIN alifbosida yoz — kirill alifbosida o'zbekcha YOZMA. "
+    "Rus tilidagi matnlar kirill alifbosida qoladi. "
+    "QAT'IY faqat JSON qaytar: izoh, markdown belgisi yoki ortiqcha matn YO'Q. "
+    "uz maydonlari — o'zbekcha tarjima. "
+)
+
+AI_PART_SYSTEM = {
+ "vocab": AI_RULES_COMMON + (
+    "Sen PDF dan rus tili darsining LUG'ATINI va IBORALARINI ajratasan. Boshqa hech narsa qaytarma.\n"
+    "PDF da «Активная лексика» va «Пассивная лексика» deb ikkita ro'yxat bo'lsa, IKKALASIDAN HAM "
+    "barcha so'zlarni ol — bittasini ham tashlab ketma.\n"
+    "So'zlar (Существительные, Прилагательные, Глаголы) -> vocab. Iboralar (Фразы) -> formulas.\n"
+    "HAR BIR vocab elementi uchun MAJBURIY:\n"
+    "  ru — so'z PDF dagidek (urg'usiz);\n"
+    "  stress — AYNAN o'sha so'z, urg'u belgisi bilan (вне́шность, хара́ктер). Bo'sh QOLDIRMA;\n"
+    "  uz — o'zbekcha tarjima;\n"
+    "  pos — \"ot\", \"sifat\" yoki \"fel\";\n"
+    "  passive — true (Пассивная) yoki false (Активная);\n"
+    "  ex1ru — so'z ishlatilgan sodda ruscha gap (PDF da bo'lsa o'shani ol);\n"
+    "  ex1uz — AYNAN o'sha gapning o'zbekcha tarjimasi. Bo'sh QOLDIRMA.\n"
+    "HAR BIR formulas elementi uchun MAJBURIY: ru, uz, passive, ex1ru, ex1uz.\n"
+    "ex2ru/ex2uz — ixtiyoriy. sin/ant/nsv/sv — mos kelmasa bo'sh.\n"
+    "Daraja B1 bo'lsa har so'zga kontekst mashqi: kx_q (so'z o'rniga ___ qo'yilgan ruscha gap), "
+    "kx_a (bo'sh joyga tushadigan shakl), kx (3 ta noto'g'ri variant). A1 uchun bo'sh qoldir.\n"
+    'JSON: {"title":"dars nomi","vocab":[{"ru":"","stress":"","uz":"","pos":"ot","passive":false,'
+    '"ex1ru":"","ex1uz":"","ex2ru":"","ex2uz":"","sin":"","ant":"","nsv":"","sv":"","kx_q":"","kx_a":"","kx":[]}],'
+    '"formulas":[{"ru":"","uz":"","passive":false,"ex1ru":"","ex1uz":"","ex2ru":"","ex2uz":""}]}'
+ ),
+ "grammar": AI_RULES_COMMON + (
+    "Sen PDF dan GRAMMATIKA qoidalarini ajratasan. Boshqa hech narsa qaytarma.\n"
+    "HAR BIR ПРАВИЛО uchun alohida element. Qoidani bitta uzun matnga tiqishtirma — "
+    "PDF dagi tuzilishni saqla:\n"
+    "  title — qoida nomi (rus tilida, «ПРАВИЛО 1 ·» prefiksisiz);\n"
+    "  intro — kirish izohi (1-2 jumla);\n"
+    "  table — PDF dagi JADVAL: {\"head\":[ustunlar],\"rows\":[[katak,katak],...]}. "
+    "Har katakni alohida yoz, yopishtirma. PDF da jadval bo'lsa uni ALBATTA to'ldir — "
+    "jadvalsiz qoida qabul qilinmaydi. Jadval umuman bo'lmasa table: null;\n"
+    "  note — «ВНИМАНИЕ» / «ВАЖНО» / «ЗАПОМНИТЕ» / «ИСКЛЮЧЕНИЯ» izohlari TO'LIQ. "
+    "PDF dagi istisnolar ro'yxatini ham shu yerga kirit. Bo'sh qoldirma;\n"
+    "  example — misollar bitta qatorda, « · » bilan ajratilgan;\n"
+    "  high — «Речь на уровень выше» bo'limidan bo'lsa true, asosiy ПРАВИЛО bo'lsa false.\n"
+    "«Речь на уровень выше» — bu IBORA EMAS, QOIDA. Undagi har mavzuni alohida element qilib, "
+    "asosiy qoidalardan KEYIN qo'sh va high: true qo'y.\n"
+    "phonetics — «Фонетика» bo'limi bo'lsa: title, intro (uz), pairs ({a,a_uz,b,b_uz}), note (uz).\n"
+    "mistakes — «Xatolar daftari» / «Типичные ошибки»: wrong (rus), right (rus), why (uz). "
+    "PDF da nechta bo'lsa shuncha.\n"
+    "can_do — «После урока вы умеете» ro'yxati: har bandi o'zbekcha bitta qator. "
+    "PDF da nechta bo'lsa shuncha.\n"
+    'JSON: {"title":"dars nomi","grammar":[{"title":"","sub":"","intro":"",'
+    '"table":{"head":[""],"rows":[[""]]},"note":"","example":"","high":false}],'
+    '"phonetics":[{"title":"","intro":"","pairs":[{"a":"","a_uz":"","b":"","b_uz":""}],"note":""}],'
+    '"mistakes":[{"wrong":"","right":"","why":""}],"can_do":[""]}'
+ ),
+ "audio": AI_RULES_COMMON + (
+    "Sen PDF dan AUDIO skriptlarini va audio test savollarini ajratasan. Boshqa hech narsa qaytarma.\n"
+    "PDF dagi HAR BIR audio (Аудио 1, Аудио 2, Аудио 3) uchun alohida element, tartib bilan:\n"
+    "  slot — audio raqami (1, 2, 3);\n"
+    "  title — RUS tilida: \"1-audio · «Nom»\" ko'rinishida. O'zbekchaga tarjima QILMA;\n"
+    "  ru — skript matni PDF dagidek TO'LIQ. DIALOG bo'lsa har replikani ALOHIDA QATORGA yoz "
+    "(qator boshida «— »). Replikalarni bir qatorga yopishtirma;\n"
+    "  uz — tarjimasi, AYNAN shu qator tuzilishi bilan (ruscha nechta qator bo'lsa, o'zbekchasi ham shuncha).\n"
+    "audio_questions — har audio uchun 5-7 tadan tushunish savoli: q (rus), options (3-4 variant), "
+    "correct (to'g'ri variant tartib raqami, 1 dan), ref (audio raqami-1).\n"
+    'JSON: {"title":"dars nomi","audio_scripts":[{"slot":1,"title":"","ru":"","uz":""}],'
+    '"audio_questions":[{"q":"","options":["",""],"correct":"1","ref":0}]}'
+ ),
+ "reading": AI_RULES_COMMON + (
+    "Sen PDF dan O'QISH matnlarini va shadowing matnini ajratasan. Boshqa hech narsa qaytarma.\n"
+    "HAR BIR matn uchun alohida element:\n"
+    "  level — matn sarlavhasi RUS tilida, PDF dagidek: \"Текст 1 · «Nom» (обязательный)\". "
+    "Bo'sh QOLDIRMA;\n"
+    "  ru — matn PDF dagidek TO'LIQ. Abzatslarni saqla. DIALOG yoki savol-javob bo'lsa "
+    "har replikani ALOHIDA QATORGA yoz (qator boshida «— »), bir qatorga ikkita replika yozma;\n"
+    "  uz — tarjimasi, AYNAN shu qator va abzats tuzilishi bilan.\n"
+    "reading_tasks — matnlarga oid 5-6 ta Верно/Неверно gapi (rus tilida), "
+    "har biriga answer: \"1\" = Верно, \"0\" = Неверно.\n"
+    "shadowing_ru — «Shadowing» / «Таqlid» bo'limidagi gaplar, HAR BIRI ALOHIDA QATORDA, "
+    "PDF dagi raqamlari bilan. shadowing_uz — tarjimasi, xuddi shu qatorlar bilan.\n"
+    'JSON: {"title":"dars nomi","reading_texts":[{"level":"","ru":"","uz":""}],'
+    '"reading_tasks":[{"q":"","answer":"1"}],"shadowing_ru":"","shadowing_uz":""}'
+ ),
+ "speaking": AI_RULES_COMMON + (
+    "Sen PDF dan OG'ZAKI va YOZMA topshiriqlarni ajratasan. Boshqa hech narsa qaytarma.\n"
+    "speaking_questions — PDF dagi og'zaki savollar: title (savol, rus tilida), "
+    "answer (namunaviy javob rus tilida; PDF da bo'lsa o'shani ol, bo'lmasa 2-3 gap yoz), desc (uz izoh yoki bo'sh).\n"
+    "writing_tasks — PDF dagi HAR BIR yozma topshiriq (ЗАДАНИЕ / Письмо): "
+    "ru (topshiriq matni rus tilida), uz (tarjimasi), sample (namuna javob rus tilida; "
+    "PDF da ОБРАЗЕЦ bo'lsa o'shani to'liq ol). PDF da nechta bo'lsa shuncha.\n"
+    "exam_questions — PDF imtihon kuniniki bo'lsa: q, options, correct. Aks holda [].\n"
+    'JSON: {"title":"dars nomi","speaking_questions":[{"title":"","desc":"","answer":""}],'
+    '"writing_tasks":[{"ru":"","uz":"","sample":""}],'
+    '"exam_questions":[{"q":"","options":["",""],"correct":"1"}]}'
+ ),
+}
+
+# Qaysi kunda qaysi bo'laklar so'raladi
+KIND_PARTS = {
+    "dars":  ["vocab", "grammar", "speaking"],
+    "audio": ["audio", "speaking"],
+    "matn":  ["reading", "speaking"],
+    "exam":  ["speaking"],
+    "old":   ["vocab", "grammar", "audio", "reading", "speaking"],
+}
+
+PART_EMPTY = {
+    "vocab":    {"vocab": [], "formulas": []},
+    "grammar":  {"grammar": [], "phonetics": [], "mistakes": [], "can_do": []},
+    "audio":    {"audio_scripts": [], "audio_questions": []},
+    "reading":  {"reading_texts": [], "reading_tasks": [], "shadowing_ru": "", "shadowing_uz": ""},
+    "speaking": {"speaking_questions": [], "writing_tasks": [], "exam_questions": []},
+}
+
+def _ai_json(system, user, max_tokens=16000):
+    """Bitta AI chaqiruvi -> JSON. Buzuq bo'lsa bir marta tuzattiramiz."""
+    import anthropic
+    client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+    msg = client.messages.create(model=AI_MODEL, max_tokens=max_tokens,
+                                 system=system, messages=[{"role": "user", "content": user}])
+    text = "".join(getattr(b, "text", "") for b in msg.content).strip()
+    raw = _extract_json(text)
+    data = _try_json(raw)
+    if data is not None:
+        return data
+    if not raw:
+        raise ValueError("AI bo'sh javob qaytardi")
+    rep = client.messages.create(
+        model=AI_MODEL, max_tokens=max_tokens,
+        system="Sen JSON tuzatuvchisan. Faqat to'g'ri, to'liq JSON qaytar. Izoh yoki ``` yozma.",
+        messages=[{"role": "user", "content":
+                   "Quyidagi JSON buzuq yoki to'liq emas. To'g'rila va FAQAT to'g'ri JSON qaytar:\n\n" + raw}])
+    rtext = "".join(getattr(b, "text", "") for b in rep.content).strip()
+    data = _try_json(_extract_json(rtext))
+    if data is None:
+        raise ValueError("AI to'g'ri JSON qaytarmadi")
+    return data
+
+def ai_generate_part(pdf_text, level, day, part):
+    sysmsg = AI_PART_SYSTEM[part]
+    user = (f"Daraja: {level}, {day}-kun ({day_kind(day)} kuni). "
+            f"FAQAT to'g'ri va to'liq JSON qaytar (ortiqcha vergulsiz, ``` belgisisiz, izohsiz). "
+            f"Quyidagi dars matnidan faqat o'z bo'liminni ajrat:\n\n{pdf_text[:60000]}")
+    return _ai_json(sysmsg, user)
+
+def ai_generate_lesson_parts(pdf_text, level, day, on_step=None):
+    """Bo'laklarni PARALLEL so'raydi va bitta dars obyektiga yig'adi.
+    Bir bo'lak yiqilsa, qolganlari saqlanadi; yiqilgani ogohlantirishga tushadi."""
+    kind = day_kind(day)
+    parts = KIND_PARTS.get(kind) or KIND_PARTS["old"]
+    out, errs, box = {}, [], {}
+
+    def run(p):
+        try:
+            box[p] = ai_generate_part(pdf_text, level, day, p)
+        except Exception as e:
+            box[p] = None
+            logger.exception("AI bo'lak xato: %s", p)
+            errs.append(f"{p} bo'limi olinmadi ({e})")
+
+    ths = [threading.Thread(target=run, args=(p,), daemon=True) for p in parts]
+    for t in ths:
+        t.start()
+    for t in ths:
+        t.join()
+
+    for p in parts:
+        got = box.get(p)
+        base = dict(PART_EMPTY[p])
+        if isinstance(got, dict):
+            for k in base:
+                if got.get(k) not in (None, ""):
+                    base[k] = got[k]
+            if (got.get("title") or "").strip() and not (out.get("title") or "").strip():
+                out["title"] = got["title"].strip()
+        out.update(base)
+
+    # so'ralmagan bo'limlar bo'sh bo'lib qolsin
+    for p, empty in PART_EMPTY.items():
+        for k, v in empty.items():
+            out.setdefault(k, v)
+    out.setdefault("title", "")
+    out.setdefault("razgovor_start", "")
+    out.setdefault("dialog", [])
+    return out, errs
+
+
+# ============ FORMATLASH: AI dan qat'i nazar bir xil ko'rinish ============
+
+_REPLICA_RE = re.compile(r"([?!.\u2026])\s+\u2014\s")
+
+def split_replicas(s):
+    """Dialogda har replika alohida qatorga tushsin."""
+    if not isinstance(s, str) or "\u2014" not in s:
+        return s
+    return "\n".join(_REPLICA_RE.sub("\\1\n\u2014 ", line) for line in s.split("\n"))
+
+_SAMPLE_PATS = [
+    (re.compile(r"(?<=[.!?\u2026])\s+(?=[АБAB]\s*:)"), "\n"),      # A: / Б: replikalari
+    (re.compile(r"(?<=[.!?\u2026])\s+(?=\d{1,2}\.\s)"), "\n"),      # 1. 2. 3. ro'yxati
+]
+
+def split_numbered(s, min_hits=3):
+    """Bitta abzatsga yopishgan ro'yxat yoki dialogni qatorlarga ajratadi."""
+    if not isinstance(s, str) or "\n" in s or len(s) < 80:
+        return s
+    for pat, rep in _SAMPLE_PATS:
+        if len(pat.findall(s)) >= min_hits - 1:
+            return pat.sub(rep, s)
+    return s
+
+def polish_lesson(data, day):
+    """AI natijasini bir xil ko'rinishga keltiradi: dialoglar qator-qator,
+    matn sarlavhalari joyida, uzun namunalar bo'lingan."""
+    if not isinstance(data, dict):
+        return data
+
+    for t in (data.get("reading_texts") or []):
+        if not isinstance(t, dict):
+            continue
+        t["ru"] = split_replicas(split_numbered(t.get("ru") or ""))
+        t["uz"] = split_replicas(split_numbered(t.get("uz") or ""))
+
+    for i, a in enumerate(data.get("audio_scripts") or []):
+        if not isinstance(a, dict):
+            continue
+        a["ru"] = split_replicas(split_numbered(a.get("ru") or ""))
+        a["uz"] = split_replicas(split_numbered(a.get("uz") or ""))
+        if not (a.get("title") or "").strip():
+            a["title"] = f"{int(a.get('slot') or (i + 1))}-audio"
+
+    for k in ("shadowing_ru", "shadowing_uz"):
+        v = data.get(k)
+        if isinstance(v, str) and "\n" not in v and len(v) > 120:
+            data[k] = re.sub(r"(?<=[.!?\u2026])\s+(?=\d{1,2}\.\s)", "\n", v)
+
+    for w in (data.get("writing_tasks") or []):
+        if isinstance(w, dict):
+            w["sample"] = split_numbered(w.get("sample") or "")
+
+    for q in (data.get("speaking_questions") or []):
+        if isinstance(q, dict):
+            q["answer"] = split_numbered(q.get("answer") or "")
+
+    return data
+
+def fill_reading_titles(data, text):
+    """Matn sarlavhasi bo'sh qolsa PDF dan «Текст N · «Nom»» ni topib qo'yamiz."""
+    rts = data.get("reading_texts") or []
+    if not rts:
+        return data
+    found = re.findall(r"(Т\s*Е\s*К\s*С\s*Т|Текст)\s*(\d)\s*[\u00b7\u2014\-:]?\s*(\u00ab[^\u00bb]{2,70}\u00bb)",
+                       text or "", re.I)
+    for i, t in enumerate(rts):
+        if not isinstance(t, dict) or (t.get("level") or "").strip():
+            continue
+        if i < len(found):
+            t["level"] = f"Текст {found[i][1]} \u00b7 {found[i][2]}"
+        else:
+            t["level"] = f"Текст {i + 1}"
+    return data
+
+def fill_stress(data, level, day):
+    """Lug'atda urg'u tushib qolgan bo'lsa, faqat urg'u uchun alohida qisqa so'rov."""
+    voc = data.get("vocab") or []
+    miss = [v for v in voc if isinstance(v, dict) and (v.get("ru") or "")
+            and not (v.get("stress") or "").strip()]
+    if not miss:
+        return data, None
+    words = [v["ru"] for v in miss][:120]
+    try:
+        res = _ai_json(
+            "Sen rus tilida urg'u qo'yuvchisan. Har so'zni AYNAN o'zini qaytarib, "
+            "urg'uli unliga U+0301 belgisini qo'y (вне́шность). Boshqa hech narsa o'zgartirma. "
+            "QAT'IY faqat JSON qaytar.\n"
+            'JSON: {"stress":[{"ru":"","stress":""}]}',
+            "Quyidagi so'zlarga urg'u qo'y:\n" + "\n".join(words), max_tokens=6000)
+        m = {(x.get("ru") or ""): (x.get("stress") or "")
+             for x in (res.get("stress") or []) if isinstance(x, dict)}
+        for v in miss:
+            st = m.get(v["ru"]) or ""
+            if st:
+                v["stress"] = st
+    except Exception as e:
+        logger.exception("Urg'u to'ldirish xato")
+        return data, f"urg'ular to'ldirilmadi ({e})"
+    left = [v for v in voc if isinstance(v, dict) and not (v.get("stress") or "").strip()]
+    return data, (f"{len(left)} ta so'zda urg'u yo'q" if left else None)
+
+def fill_uz_examples(data):
+    """ex1uz tushib qolgan so'zlar uchun alohida qisqa tarjima so'rovi."""
+    voc = data.get("vocab") or []
+    miss = [v for v in voc if isinstance(v, dict) and (v.get("ex1ru") or "")
+            and not (v.get("ex1uz") or "").strip()]
+    if not miss:
+        return data, None
+    try:
+        res = _ai_json(
+            "Sen ruschadan o'zbekchaga tarjimonsan. O'zbekchani FAQAT LOTIN alifbosida yoz. "
+            "Har gapni tarjima qil, tartibini saqla. QAT'IY faqat JSON qaytar.\n"
+            'JSON: {"tr":[{"ru":"","uz":""}]}',
+            "Tarjima qil:\n" + "\n".join(v["ex1ru"] for v in miss[:120]), max_tokens=8000)
+        m = {(x.get("ru") or ""): (x.get("uz") or "")
+             for x in (res.get("tr") or []) if isinstance(x, dict)}
+        for v in miss:
+            uz = m.get(v["ex1ru"]) or ""
+            if uz:
+                v["ex1uz"] = uz
+    except Exception as e:
+        logger.exception("Misol tarjimasi xato")
+        return data, f"misol tarjimalari to'ldirilmadi ({e})"
+    return data, None
+
+
 def extract_pdf_text(file_storage):
     import io
     from pypdf import PdfReader
@@ -412,6 +732,64 @@ def ai_generate_tasks(pdf_text, level, day):
     if data is None:
         raise ValueError("AI to'g'ri JSON qaytarmadi. Qayta urinib ko'ring.")
     return _clean_tasks(data)
+
+
+# ============ MASHQLAR: QAYTA URINISH VA FORMATLASH ============
+
+def polish_tasks(tasks):
+    """Mashqlarni bir xil ko'rinishga keltiradi:
+    - gapirish mashqlarida ref bo'lmaydi (aks holda ilovada ko'rinmaydi);
+    - bitta abzatsga yopishgan uzun topshiriq matni qatorlarga ajratiladi;
+    - namuna javoblardagi dialog/ro'yxat qatorlarga ajratiladi."""
+    out = []
+    for t in tasks or []:
+        if not isinstance(t, dict):
+            continue
+        if (t.get("section") or "") == "speaking":
+            t.pop("ref", None)
+        ps = t.get("prompts")
+        if isinstance(ps, list):
+            new_ps = []
+            for p in ps:
+                p = split_numbered(split_replicas(p if isinstance(p, str) else ""))
+                if isinstance(p, str) and "\n" not in p and len(p) > 190:
+                    # uzun bir abzats: ikki nuqtadan keyin sarlavha + tana qilib ajratamiz
+                    m = re.match(r"([^:]{3,60}:)\s*(.+)", p, re.S)
+                    if m:
+                        p = m.group(1).rstrip(":").upper() + "\n" + m.group(2)
+                new_ps.append(p)
+            t["prompts"] = new_ps
+        if isinstance(t.get("sample"), str):
+            t["sample"] = split_numbered(split_replicas(t["sample"]))
+        out.append(t)
+    return out
+
+def ai_generate_tasks_retry(pdf_text, level, day):
+    """Mashqlarni ajratadi. Bo'sh chiqsa — bir marta qayta, qat'iyroq so'rov bilan."""
+    try:
+        res = ai_generate_tasks(pdf_text, level, day)
+    except Exception:
+        logger.exception("Mashq ajratish 1-urinish xato")
+        res = {}
+    if (res or {}).get("tasks"):
+        res["tasks"] = polish_tasks(res["tasks"])
+        return res
+    # 2-urinish: faqat mashqlar bo'limiga diqqat
+    try:
+        res2 = _ai_json(
+            AI_TASKS_SYSTEM + "\nDIQQAT: oldingi urinishda hech qanday mashq topilmadi. "
+            "PDF da «УПРАЖНЕНИЕ», «ЗАДАНИЕ», «Упражнение 1», «Задание 2» kabi sarlavhalar bor. "
+            "HAR BIRINI alohida mashq qilib ol — bittasini ham tashlab ketma. "
+            "Javoblar PDF ning «ОТВЕТЫ» bo'limida bo'lishi mumkin, o'shandan ol.",
+            f"Daraja: {level}, {day}-kun. FAQAT to'g'ri JSON qaytar. "
+            f"Quyidagi matndan BARCHA mashqlarni ajrat:\n\n{pdf_text[:60000]}")
+        res2 = _clean_tasks(res2)
+        if (res2 or {}).get("tasks"):
+            res2["tasks"] = polish_tasks(res2["tasks"])
+            return res2
+    except Exception:
+        logger.exception("Mashq ajratish 2-urinish xato")
+    return res or {"tasks": [], "urok_title": ""}
 
 
 # ============ AI NATIJASINI TEKSHIRISH VA TUZATISH ============
@@ -785,19 +1163,20 @@ def save_tasks(level, day, tasks, urok_title=""):
     conn.commit(); cur.close(); conn.close()
 
 def day_kind(day):
-    """Yangi struktura FAQAT 1-haftada (1-7 kun): 1/4 dars, 2/5 audio, 3/6 matn, 7 imtihon.
-    8-kundan boshlab eskicha ishlaydi -> "old"."""
+    """7 kunlik sikl, har haftada takrorlanadi:
+    1/4 dars, 2/5 audio, 3/6 matn, 7 imtihon. 8-kun = yangi haftaning 1-kuni (dars)."""
     try:
         d = int(day)
     except Exception:
         return "old"
-    if d < 1 or d > 7:
+    if d < 1:
         return "old"
-    if d == 7:
+    p = ((d - 1) % 7) + 1
+    if p == 7:
         return "exam"
-    if d in (1, 4):
+    if p in (1, 4):
         return "dars"
-    if d in (2, 5):
+    if p in (2, 5):
         return "audio"
     return "matn"
 
@@ -4228,7 +4607,7 @@ def _ai_fill_worker(jid, text, level, day, data_bytes, fname):
 
         def _tasks_job():
             try:
-                box["res"] = ai_generate_tasks(text, level, day)
+                box["res"] = ai_generate_tasks_retry(text, level, day)
             except Exception as e:
                 box["err"] = e
                 logger.exception("Mashq ajratish xato (dars saqlanadi)")
@@ -4237,9 +4616,9 @@ def _ai_fill_worker(jid, text, level, day, data_bytes, fname):
         th.start()
 
         _job_set(jid, step="Dars kontenti tayyorlanmoqda...")
-        data = ai_generate_lesson(text, level, day)
+        data, part_errs = ai_generate_lesson_parts(text, level, day)
 
-        warnings = []
+        warnings = list(part_errs or [])
         fixed_once = False
         try:
             data = _deep_fix_mixed(data)
@@ -4247,6 +4626,19 @@ def _ai_fill_worker(jid, text, level, day, data_bytes, fname):
             data = enrich_lesson(data, text, day)
             if not (data.get("title") or "").strip():
                 data["title"] = title_from_pdf(text)
+
+            # bo'sh qolgan majburiy maydonlarni alohida qisqa so'rovlar bilan to'ldiramiz
+            _job_set(jid, step="Urg'u va tarjimalar to'ldirilmoqda...")
+            data, w1 = fill_stress(data, level, day)
+            data, w2 = fill_uz_examples(data)
+            for w in (w1, w2):
+                if w:
+                    warnings.append(w)
+
+            # formatlash: dialoglar qator-qator, sarlavhalar joyida
+            data = fill_reading_titles(data, text)
+            data = polish_lesson(data, day)
+
             problems = check_lesson(data, day)
             hard = serious_problems(problems)
             if hard:
@@ -4255,16 +4647,17 @@ def _ai_fill_worker(jid, text, level, day, data_bytes, fname):
                 try:
                     cand = _deep_fix_mixed(ai_fix_lesson(text, data, hard, level, day))
                     cand = enrich_lesson(cand, text, day)
+                    cand = polish_lesson(fill_reading_titles(cand, text), day)
                     left = check_lesson(cand, day)
                     if len(left) <= len(problems):
-                        data = cand; fixed_once = True; warnings = left
+                        data = cand; fixed_once = True; warnings += left
                     else:
-                        warnings = problems
+                        warnings += problems
                 except Exception:
                     logger.exception("AI tuzatish xato (asl natija qoldi)")
-                    warnings = problems
+                    warnings += problems
             else:
-                warnings = problems
+                warnings += problems
         except Exception:
             logger.exception("Tekshiruv xato (o'tkazib yuboramiz)")
 
@@ -4275,8 +4668,17 @@ def _ai_fill_worker(jid, text, level, day, data_bytes, fname):
             res = box.get("res") or {}
             tl = res.get("tasks") or []
             if tl:
+                try:
+                    had = len((get_content(level, day) or {}).get("tasks") or [])
+                except Exception:
+                    had = 0
                 save_tasks(level, day, tl, res.get("urok_title", ""))
                 tasks_count = len(tl)
+                if had:
+                    warnings.append(
+                        f"Bu kunda avval {had} ta mashq bor edi, ular {len(tl)} ta yangisi bilan almashtirildi")
+            else:
+                warnings.append("mashqlar ajratilmadi — eski mashqlar o'z joyida qoldi")
         except Exception:
             logger.exception("Mashqlarni saqlash xato")
 

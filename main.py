@@ -2902,6 +2902,14 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
     .lw{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;}
     .lw-left{flex:0 0 300px;max-width:100%;}
     .lw-right{flex:999 1 420px;min-width:0;}
+    /* kunlar ro'yxati o'z ichida scroll bo'ladi — o'ng panel pastga ketib qolmaydi */
+    #lsList{max-height:60vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;}
+    /* tor ekranda (iPad, telefon) avval tanlangan kun va PDF yuklash chiqadi */
+    @media (max-width:900px){
+      .lw-left{flex:1 1 100%;order:2;}
+      .lw-right{flex:1 1 100%;order:1;}
+      #lsList{max-height:46vh;}
+    }
     .lv-seg{display:flex;background:rgba(128,140,170,.14);border-radius:10px;padding:3px;gap:3px;margin-bottom:10px;}
     .lv-seg button{flex:1;border:0;cursor:pointer;padding:10px 0;border-radius:11px;font-size:13px;font-weight:700;
       background:transparent;color:inherit;opacity:.6;font-family:inherit;box-shadow:none;
@@ -3652,6 +3660,12 @@ function lsPick(day){
 
   var sel=document.getElementById('ai_l'); if(sel) sel.value = LS.lvl;
   var dd=document.getElementById('ai_d'); if(dd) dd.value = day;
+
+  /* tor ekranda tanlangan kun yuqorida — unga olib chiqamiz */
+  if(window.matchMedia && window.matchMedia('(max-width:900px)').matches){
+    var top=document.querySelector('.lw-right');
+    if(top && top.scrollIntoView) top.scrollIntoView({behavior:'smooth', block:'start'});
+  }
 
   var w=document.getElementById('aiWarn');
   var tasks = d.parts.filter(function(p){return p.name==='Mashqlar';})[0];

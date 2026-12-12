@@ -5365,14 +5365,25 @@ def admin_ai_fill_part():
     if not row or not row.get("url"):
         return {"ok": False, "error": "bu kun uchun saqlangan PDF topilmadi"}, 404
 
+    raw = None
     try:
-        import urllib.request
-        with urllib.request.urlopen(row["url"], timeout=60) as fh:
-            raw = fh.read()
+        # avval R2 dan to'g'ridan-to'g'ri (ochiq URL 403 berishi mumkin)
+        obj = get_r2_client().get_object(Bucket=R2_BUCKET, Key=f"pdfs/{level}/{day}.pdf")
+        raw = obj["Body"].read()
+    except Exception:
+        logger.info("R2 dan to'g'ridan olinmadi, URL orqali urinamiz")
+        try:
+            import urllib.request
+            with urllib.request.urlopen(row["url"], timeout=60) as fh:
+                raw = fh.read()
+        except Exception as e:
+            logger.exception("PDF o'qilmadi")
+            return {"ok": False, "error": f"PDF o'qilmadi: {e}"}, 500
+    try:
         text = extract_pdf_text_bytes(raw)
     except Exception as e:
-        logger.exception("PDF o'qilmadi")
-        return {"ok": False, "error": f"PDF o'qilmadi: {e}"}, 500
+        logger.exception("PDF matni chiqmadi")
+        return {"ok": False, "error": f"PDF matni chiqmadi: {e}"}, 500
     if not (text or "").strip():
         return {"ok": False, "error": "PDF dan matn chiqmadi"}, 400
 

@@ -3377,6 +3377,7 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
         <button class="act" id="accToggleBtn" style="margin:0;width:auto;" onclick="toggleAccess()">O'zgartirish</button>
       </div>
     </div>
+    <div class="section">
       <h2>Kunlik avtomatik eslatma</h2>
       <div id="rm" class="msg">Saqlandi!</div>
       <label>Soat (0-23, Toshkent)</label><input type="number" id="rh" min="0" max="23" value=\"""" + rh + """\" style="max-width:120px;">
@@ -5332,10 +5333,14 @@ def jur_groups():
     jur_check()
     sc = jur_scope()
     conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    hammasi = (request.args.get("all") == "1")
+    wh = "" if hammasi else " WHERE COALESCE(status,'active')='active'"
     if sc is None:
-        cur.execute("SELECT * FROM groups ORDER BY COALESCE(status,'active'), name")
+        cur.execute("SELECT * FROM groups" + wh + " ORDER BY COALESCE(status,'active'), name")
     else:
-        cur.execute("SELECT * FROM groups WHERE COALESCE(curator,'')=%s ORDER BY COALESCE(status,'active'), name", (sc,))
+        cur.execute("SELECT * FROM groups WHERE COALESCE(curator,'')=%s"
+                    + ("" if hammasi else " AND COALESCE(status,'active')='active'")
+                    + " ORDER BY name", (sc,))
     grs = [dict(x) for x in cur.fetchall()]
     ids = [g["id"] for g in grs] or [-1]
     cur.execute("SELECT group_id, dow, time_str, duration FROM group_schedule WHERE group_id = ANY(%s) ORDER BY dow", (ids,))

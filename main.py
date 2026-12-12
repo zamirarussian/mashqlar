@@ -294,10 +294,10 @@ AI_RULES_COMMON = (
 
 AI_PART_SYSTEM = {
  "vocab": AI_RULES_COMMON + (
-    "Sen PDF dan rus tili darsining LUG'ATINI va IBORALARINI ajratasan. Boshqa hech narsa qaytarma.\n"
+    "Sen PDF dan rus tili darsining LUG'ATINI ajratasan. Iboralarni (Фразы) OLMA — ular alohida so'raladi.\n"
     "PDF da «Активная лексика» va «Пассивная лексика» deb ikkita ro'yxat bo'lsa, IKKALASIDAN HAM "
     "barcha so'zlarni ol — bittasini ham tashlab ketma.\n"
-    "So'zlar (Существительные, Прилагательные, Глаголы) -> vocab. Iboralar (Фразы) -> formulas.\n"
+    "So'zlar (Существительные, Прилагательные, Глаголы) -> vocab.\n"
     "HAR BIR vocab elementi uchun MAJBURIY:\n"
     "  ru — so'z PDF dagidek (urg'usiz);\n"
     "  stress — AYNAN o'sha so'z, urg'u belgisi bilan (вне́шность, хара́ктер). Bo'sh QOLDIRMA;\n"
@@ -306,13 +306,26 @@ AI_PART_SYSTEM = {
     "  passive — true (Пассивная) yoki false (Активная);\n"
     "  ex1ru — so'z ishlatilgan sodda ruscha gap (PDF da bo'lsa o'shani ol);\n"
     "  ex1uz — AYNAN o'sha gapning o'zbekcha tarjimasi. Bo'sh QOLDIRMA.\n"
-    "HAR BIR formulas elementi uchun MAJBURIY: ru, uz, passive, ex1ru, ex1uz.\n"
+
     "ex2ru/ex2uz — ixtiyoriy. sin/ant/nsv/sv — mos kelmasa bo'sh.\n"
     "Daraja B1 bo'lsa har so'zga kontekst mashqi: kx_q (so'z o'rniga ___ qo'yilgan ruscha gap), "
     "kx_a (bo'sh joyga tushadigan shakl), kx (3 ta noto'g'ri variant). A1 uchun bo'sh qoldir.\n"
     'JSON: {"title":"dars nomi","vocab":[{"ru":"","stress":"","uz":"","pos":"ot","passive":false,'
-    '"ex1ru":"","ex1uz":"","ex2ru":"","ex2uz":"","sin":"","ant":"","nsv":"","sv":"","kx_q":"","kx_a":"","kx":[]}],'
-    '"formulas":[{"ru":"","uz":"","passive":false,"ex1ru":"","ex1uz":"","ex2ru":"","ex2uz":""}]}'
+    '"ex1ru":"","ex1uz":"","ex2ru":"","ex2uz":"","sin":"","ant":"","nsv":"","sv":"","kx_q":"","kx_a":"","kx":[]}]}'
+ ),
+ "formulas": AI_RULES_COMMON + (
+    "Sen PDF dan NUTQ FORMULALARINI (Фразы / Речевые формулы) ajratasan. Boshqa hech narsa qaytarma.\n"
+    "PDF da «Фразы» ro'yxati aktiv va passiv qismlarga bo'lingan bo'lishi mumkin — IKKALASIDAN HAM "
+    "barcha iboralarni ol, bittasini ham tashlab ketma. Odatda 20-22 ta ibora bo'ladi.\n"
+    "HAR BIR element uchun MAJBURIY:\n"
+    "  ru — ibora PDF dagidek;\n"
+    "  uz — o'zbekcha tarjimasi;\n"
+    "  passive — true (passiv ro'yxatdan) yoki false (aktiv);\n"
+    "  ex1ru — ibora ishlatilgan ruscha gap (PDF da bo'lsa o'shani ol);\n"
+    "  ex1uz — AYNAN o'sha gapning o'zbekcha tarjimasi. Bo'sh QOLDIRMA.\n"
+    "ex2ru/ex2uz — ixtiyoriy.\n"
+    'JSON: {"title":"dars nomi","formulas":[{"ru":"","uz":"","passive":false,'
+    '"ex1ru":"","ex1uz":"","ex2ru":"","ex2uz":""}]}'
  ),
  "grammar": AI_RULES_COMMON + (
     "Sen PDF dan GRAMMATIKA qoidalarini ajratasan. Boshqa hech narsa qaytarma.\n"
@@ -382,15 +395,16 @@ AI_PART_SYSTEM = {
 
 # Qaysi kunda qaysi bo'laklar so'raladi
 KIND_PARTS = {
-    "dars":  ["vocab", "grammar", "speaking"],
+    "dars":  ["vocab", "formulas", "grammar", "speaking"],
     "audio": ["audio", "speaking"],
     "matn":  ["reading", "speaking"],
     "exam":  ["speaking"],
-    "old":   ["vocab", "grammar", "audio", "reading", "speaking"],
+    "old":   ["vocab", "formulas", "grammar", "audio", "reading", "speaking"],
 }
 
 PART_EMPTY = {
-    "vocab":    {"vocab": [], "formulas": []},
+    "vocab":    {"vocab": []},
+    "formulas": {"formulas": []},
     "grammar":  {"grammar": [], "phonetics": [], "mistakes": [], "can_do": []},
     "audio":    {"audio_scripts": [], "audio_questions": []},
     "reading":  {"reading_texts": [], "reading_tasks": []},
@@ -596,12 +610,14 @@ def fill_uz_examples(data):
     return data, None
 
 
-def extract_pdf_text(file_storage):
+def extract_pdf_text_bytes(data):
     import io
     from pypdf import PdfReader
-    data = file_storage.read()
     reader = PdfReader(io.BytesIO(data))
     return "\n".join((p.extract_text() or "") for p in reader.pages)
+
+def extract_pdf_text(file_storage):
+    return extract_pdf_text_bytes(file_storage.read())
 
 def _extract_json(text):
     import re
@@ -3647,16 +3663,23 @@ function lsPick(day){
   if(!miss.length) ch += '<span class="dchip" style="background:rgba(37,194,116,.16);color:#0e8a73;">hammasi joyida</span>';
   document.getElementById('dChips').innerHTML = ch;
 
+  var PART={"Lug'at":'vocab','Iboralar':'formulas','Grammatika':'grammar','Xatolar':'grammar',
+            'Audio matn':'audio','Test savoli':'audio','Matnlar':'reading','Savollar':'reading'};
   var sh='';
   d.parts.forEach(function(p){
-    var ok = p.v>0;
+    var ok = p.v>0, pk = PART[p.name];
     sh += '<div class="dsec">'
         +   '<span class="ddot" style="background:'+(ok?'#25c274':'#c0392b')+';"></span>'
         +   '<span style="flex:1;min-width:0;"><b>'+lsEsc(p.name)+'</b>'
         +     '<s>'+(ok ? p.v+' ta' : 'yo‘q')+'</s></span>'
+        +   ((!ok && pk) ? '<button class="btn-sm" data-part="'+pk+'">PDF dan to‘ldirish</button>' : '')
         + '</div>';
   });
-  document.getElementById('dSecs').innerHTML = sh;
+  var secBox = document.getElementById('dSecs');
+  secBox.innerHTML = sh;
+  secBox.querySelectorAll('button[data-part]').forEach(function(b){
+    b.addEventListener('click', function(){ lsFillPart(b.getAttribute('data-part'), b); });
+  });
 
   var sel=document.getElementById('ai_l'); if(sel) sel.value = LS.lvl;
   var dd=document.getElementById('ai_d'); if(dd) dd.value = day;
@@ -3675,6 +3698,19 @@ function lsPick(day){
       w.textContent='Diqqat: bu kunda '+tasks.v+' ta mashq bor. AI to‘ldirsa, ular yangisi bilan almashadi.';
     } else { w.style.display='none'; }
   }
+}
+
+async function lsFillPart(part, btn){
+  if(!LS.day) return;
+  var old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Olinmoqda…';
+  try{
+    var r = await fetch('/admin/ai-fill-part',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({level:LS.lvl, day:LS.day, part:part})});
+    var j = await r.json();
+    if(j && j.ok){ btn.textContent='Tayyor'; LS.data=null; LS.retDay=LS.day; lsLoad(); }
+    else { btn.disabled=false; btn.textContent=old; alert('Xato: '+((j&&j.error)||r.status)); }
+  }catch(e){ btn.disabled=false; btn.textContent=old; alert('Xato: '+e); }
 }
 
 function lsOpen(){
@@ -5308,6 +5344,60 @@ def admin_enrich():
 @require_admin
 def admin_urok_page():
     return UROK_PAGE
+
+
+@flask_app.route("/admin/ai-fill-part", methods=["POST"])
+def admin_ai_fill_part():
+    """Saqlangan PDF dan FAQAT bitta bo'limni qayta oladi va qo'shib qo'yadi.
+    Mashqlarga va boshqa bo'limlarga TEGMAYDI."""
+    check_api_auth()
+    body = request.get_json(force=True, silent=True) or {}
+    level = (body.get("level") or "A1").strip()
+    day = int(body.get("day") or 1)
+    part = (body.get("part") or "").strip()
+    if part not in AI_PART_SYSTEM:
+        return {"ok": False, "error": f"noma'lum bo'lim: {part}"}, 400
+
+    # saqlangan PDF ni topamiz
+    conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("SELECT url, filename FROM lesson_files WHERE level=%s AND day=%s LIMIT 1", (level, day))
+    row = cur.fetchone(); cur.close(); conn.close()
+    if not row or not row.get("url"):
+        return {"ok": False, "error": "bu kun uchun saqlangan PDF topilmadi"}, 404
+
+    try:
+        import urllib.request
+        with urllib.request.urlopen(row["url"], timeout=60) as fh:
+            raw = fh.read()
+        text = extract_pdf_text_bytes(raw)
+    except Exception as e:
+        logger.exception("PDF o'qilmadi")
+        return {"ok": False, "error": f"PDF o'qilmadi: {e}"}, 500
+    if not (text or "").strip():
+        return {"ok": False, "error": "PDF dan matn chiqmadi"}, 400
+
+    try:
+        got = ai_generate_part(text, level, day, part)
+    except Exception as e:
+        logger.exception("AI bo'lak xato")
+        return {"ok": False, "error": str(e)}, 500
+
+    cur_data = get_content(level, day) or {}
+    merged = dict(cur_data)
+    changed = {}
+    for k in PART_EMPTY[part]:
+        v = got.get(k)
+        if v not in (None, "", []):
+            merged[k] = v
+            changed[k] = len(v) if isinstance(v, (list, str)) else 1
+    if part == "vocab":
+        merged, _ = fill_stress(merged, level, day)
+        merged, _ = fill_uz_examples(merged)
+    merged = polish_lesson(fill_reading_titles(merged, text), day)
+    merged["shadowing_ru"] = ""; merged["shadowing_uz"] = ""
+    merged.pop("tasks", None)          # mashqlarga tegmaymiz
+    save_content_full(level, day, merged)
+    return {"ok": True, "part": part, "changed": changed, "file": row.get("filename") or ""}
 
 
 @flask_app.route("/admin/lessons-overview")

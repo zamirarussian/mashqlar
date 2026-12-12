@@ -408,8 +408,6 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
 .matn-uz{font-size:12px;color:#999;line-height:1.6;white-space:pre-wrap;}
 .audio-player-card{background:#fff;border-radius:14px;padding:18px;margin-bottom:10px;border:1.5px solid #e8ecf6;}
 .audio-play-btn{width:50px;height:50px;border-radius:50%;background:#1f54e0;border:none;cursor:pointer;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.shadowing-text{font-size:20px;font-weight:700;color:#1a1a1a;line-height:1.35;margin-bottom:6px;}
-.shadowing-uz{font-size:13px;color:#999;line-height:1.5;}
 .vazifa-card{background:#fff;border-radius:14px;padding:16px;margin-bottom:8px;border:1.5px solid #e8ecf6;}
 .vaz-num{font-size:10px;font-weight:700;color:#1f54e0;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
 .vaz-title{font-size:15px;font-weight:700;color:#1a1a1a;margin-bottom:4px;}
@@ -658,11 +656,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
       <div style="flex:1;"><div class="mashq-name">O'qish mashqi</div><div class="mashq-desc">Matn o'qing va mashq bajaring</div></div>
       <div id="ms-reading"><div class="status-arrow">›</div></div>
     </div>
-    <div class="mashq-card" id="mc-taqlid" onclick="openTaqlid()" style="display:none;">
-      <div class="mashq-icon-big" style="background:#efe9ff;">🎧</div>
-      <div style="flex:1;"><div class="mashq-name">Taqlid mashqi</div><div class="mashq-desc">Tinglang va takrorlang</div></div>
-      <div id="ms-taqlid"><div class="status-arrow">›</div></div>
-    </div>
+
     <div class="mashq-card" id="mc-takror" onclick="openTakror()" style="display:none;">
       <div class="mashq-icon-big" style="background:#e9f7ee;">🔁</div>
       <div style="flex:1;"><div class="mashq-name">Takror</div><div class="mashq-desc" id="sub-takror">Kartochkalar — urok lug'ati va iboralari</div></div>
@@ -961,129 +955,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
   <div style="overflow-y:auto;flex:1;padding:0 20px 32px;">
     <div class="mat-slot" data-sec="speaking" style="margin-bottom:12px;"></div>
     <div class="task-slot" data-sec="speaking" style="margin-bottom:12px;"></div>
-    <div class="mashq-card" id="gp-taqlid" onclick="openTaqlid()">
-      <div class="mashq-icon-big" style="background:#efe9ff;">🎧</div>
-      <div style="flex:1;"><div class="mashq-name">Taqlid mashqi</div><div class="mashq-desc">Tinglang va takrorlang</div></div>
-      <div class="status-arrow">›</div>
-    </div>
-    <div class="mashq-card" onclick="openAIChat()">
-      <div class="mashq-icon-big" style="background:linear-gradient(135deg,#8b6bff,#6b4ef0);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px;"><path d="M14 8a3 3 0 0 0-3 3v3a3 3 0 0 0 6 0v-3a3 3 0 0 0-3-3z"/><path d="M9 12v2a5 5 0 0 0 10 0v-2M14 19v3M11 22h6"/><path d="M5 5l.6 1.4L7 7l-1.4.6L5 9l-.6-1.4L3 7l1.4-.6z" fill="#fff" stroke="none"/></svg></div>
-      <div style="flex:1;"><div class="mashq-name">AI bilan gaplashish</div><div class="mashq-desc">Suhbatdosh bot — ruscha suhbat</div></div>
-      <div class="status-arrow">›</div>
-    </div>
-    <button class="ex-done-btn" onclick="markGapiruvDone()">Gapirishni yakunladim ✓</button>
-  </div>
-</div>
 
-<!-- TAKROR · KARTOCHKALAR -->
-<div class="screen" id="s-takror">
-  <div class="s-header">
-    <button class="back" onclick="show('se-menu')">← Mashqlar</button>
-    <div class="s-title">Takror</div>
-    <div class="s-sub" id="tk-sub">Kartochkalar</div>
-  </div>
-  <div style="overflow-y:auto;flex:1;padding:0 20px 32px;">
-    <div style="background:#eef7f1;border:1.5px solid #bfe3cd;border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#1d5c38;">
-      🔁 Kartochkani bosing — tarjimasi va misol chiqadi. Urok so'zlarini 1, 3, 7 va 14 kundan keyin qayta takrorlang.
-    </div>
-    <div id="tk-body"></div>
-    <button class="ex-done-btn" onclick="markTakrorDone()">Takrorladim ✓</button>
-  </div>
-</div>
-
-<!-- TAQLID MASHQI -->
-<div class="screen" id="s-taqlid">
-  <div class="s-header">
-    <button class="back" onclick="show('s-gapiruv-menu')">← Orqaga</button>
-    <div class="s-title">Taqlid mashqi</div>
-    <div class="s-sub">Eshiting va qaytaring</div>
-  </div>
-  <div style="overflow-y:auto;flex:1;padding:0 20px 32px;">
-    <div style="background:#fff8ec;border:1.5px solid #fad99a;border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#7a4a00;">
-      🎯 Audiони eshiting, keyin xuddi shunday ovoz chiqarib qaytaring. Ritmga va talaffuzga e'tibor bering.
-    </div>
-    <div id="tq-video" style="display:none;margin-bottom:12px;"><div style="position:relative;width:100%;padding-bottom:56.25%;border-radius:14px;overflow:hidden;background:#000;"><iframe id="tq-video-frame" src="" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div></div>
-    <div class="audio-player-card" id="tq-audio">
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;">
-        <button class="audio-play-btn" id="taqlid-play" onclick="toggleTaqlidPlay()">▶</button>
-        <div><div style="font-size:14px;font-weight:600;color:#1a1a1a;">Taqlid audio</div><div style="font-size:12px;color:#bbb;" id="taqlid-dur">0:00 / 0:00</div></div>
-      </div>
-      <div style="height:5px;background:#e8edf7;border-radius:99px;"><div id="taqlid-prog" style="height:100%;background:#1f54e0;border-radius:99px;width:0%;"></div></div>
-    </div>
-    <div style="background:#fff;border-radius:14px;border:1.5px solid #e8ecf6;padding:16px;margin-bottom:12px;" id="tq-text">
-      <div style="font-size:12px;color:#999;margin-bottom:10px;">Matn:</div>
-      <div class="shadowing-text" id="shadowing-ru"></div>
-      <div style="height:1px;background:#e8edf7;margin:12px 0;"></div>
-      <div class="shadowing-uz" id="shadowing-uz-text"></div>
-    </div>
-    <div id="tq-empty" style="display:none;background:#fff;border:1.5px dashed #d8d8d0;border-radius:14px;padding:26px 14px;text-align:center;color:#bbb;font-size:13px;margin-bottom:12px;">Bu kun uchun taqlid hali qo'shilmagan</div>
-    <button class="ex-done-btn" id="tq-done" onclick="markGapiruvDone()">Bajardim ✓</button>
-  </div>
-</div>
-
-<!-- SAVOLLARGA JAVOB -->
-<div class="screen" id="s-savollar">
-  <div class="s-header">
-    <button class="back" onclick="show('s-gapiruv-menu')">← Orqaga</button>
-    <div class="s-title">Savollarga javob</div>
-    <div class="s-sub">Mavzuga oid savollar</div>
-  </div>
-  <div style="overflow-y:auto;flex:1;padding:0 20px 32px;">
-    <div style="background:#fff8ec;border:1.5px solid #fad99a;border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#7a4a00;">
-      🎤 Har bir savolga ruscha javob bering. Audio yozib yuboring — kamida 2-3 gap.
-    </div>
-    <div id="savollar-list"></div>
-    <button class="ex-done-btn" onclick="markGapiruvDone()">Bajardim ✓</button>
-  </div>
-</div>
-
-<!-- PROFIL -->
-<div class="screen" id="sprofil">
-  <div class="profil-hero">
-    <button class="profil-back-btn" onclick="show('s-home')">← Orqaga</button>
-    <div class="profil-avatar-wrap">
-      <div class="profil-ava" id="prof-ava">👤</div>
-      <div class="profil-name" id="prof-name">Foydalanuvchi</div>
-      <div class="profil-stars" id="prof-ball">⭐ 0 ball</div>
-    </div>
-    <div class="profil-btns-row">
-      <button class="profil-action-btn blue" onclick="inviteFriend()">👥 Do'stlarni taklif qilish</button>
-      <button class="profil-action-btn outline" onclick="shareProfile()">🔗 Profilni ulashish</button>
-    </div>
-  </div>
-  <div class="profil-scroll">
-    <div class="profil-body-scroll">
-      <div id="prof-schedule" style="display:none;background:linear-gradient(135deg,#1f54e0,#15347e);color:#fff;border-radius:18px;padding:16px;margin-bottom:14px;">
-        <div style="font-size:11px;opacity:.85;font-weight:700;letter-spacing:.4px;">🎓 USTOZ BILAN O'QIYSIZ</div>
-        <div style="font-size:17px;font-weight:800;margin-top:2px;" id="prof-curator">Ustoz bilan</div>
-        <div style="font-size:13px;opacity:.95;margin-top:10px;" id="prof-days-txt"></div>
-      </div>
-      <div class="streak-big-card">
-        <div class="streak-icon-big">🔥</div>
-        <div class="streak-num-big" id="prof-streak-big">0</div>
-        <div class="streak-label">kun davomiylik</div>
-      </div>
-      <div class="calendar-card">
-        <div class="cal-header">
-          <button class="cal-nav" onclick="calNav(-1)">‹</button>
-          <div class="cal-month" id="cal-month">—</div>
-          <button class="cal-nav" onclick="calNav(1)">›</button>
-        </div>
-        <div class="cal-days-header">
-          <div class="cal-day-lbl">Du</div><div class="cal-day-lbl">Se</div>
-          <div class="cal-day-lbl">Ch</div><div class="cal-day-lbl">Pa</div>
-          <div class="cal-day-lbl">Ju</div>
-          <div class="cal-day-lbl" style="color:#ef4444;">Sh</div>
-          <div class="cal-day-lbl" style="color:#ef4444;">Ya</div>
-        </div>
-        <div class="cal-grid" id="cal-grid"></div>
-      </div>
-      <div class="stat-row">
-        <div class="pstat"><div class="pstat-num amber" id="ps-streak">0</div><div class="pstat-lbl">🔥 Davomiylik</div></div>
-        <div class="pstat"><div class="pstat-num green" id="ps-done">0</div><div class="pstat-lbl">✅ Tugallangan kun</div></div>
-        <div class="pstat"><div class="pstat-num blue" id="ps-words">0</div><div class="pstat-lbl">📖 O'rganilgan so'z</div></div>
-        <div class="pstat"><div class="pstat-num" id="ps-total">0</div><div class="pstat-lbl">📅 Jami kun</div></div>
-      </div>
     </div>
   </div>
 </div>
@@ -1310,7 +1182,6 @@ var VIDEOS={
 };
 
 function show(id){
-  if(id!=='s-taqlid'){var vf=document.getElementById('tq-video-frame');if(vf&&vf.src)vf.src='';}
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
@@ -2184,7 +2055,6 @@ function audUrl(slot){
   var d=DAY_AUDIOS||{};
   if(d['audio'+slot])return d['audio'+slot];
   if(slot===1&&d.audirov)return d.audirov;
-  if(slot===2&&d.shadowing)return d.shadowing;
   return '';
 }
 function playAud(slot){
@@ -2248,30 +2118,7 @@ function openGapiruvMenu(){
     });
     sl.innerHTML=sh;
   }
-  // Taqlid (shadowing) matnini bazadan + bor/yo'qligiga qarab ko'rsatish
-  var sru=document.getElementById('shadowing-ru'),suz=document.getElementById('shadowing-uz-text');
-  if(sru)sru.innerHTML=(DAY_CONTENT&&DAY_CONTENT.shadowing_ru)?escH(DAY_CONTENT.shadowing_ru).replace(/\n/g,'<br>'):'';
-  if(suz)suz.innerHTML=(DAY_CONTENT&&DAY_CONTENT.shadowing_uz)?escH(DAY_CONTENT.shadowing_uz).replace(/\n/g,'<br>'):'';
-  var vidUrl=(DAY_CONTENT&&DAY_CONTENT.taqlid_video)?DAY_CONTENT.taqlid_video:'';
-  var vidEmb=ytEmbed(vidUrl);
-  var typ=(DAY_CONTENT&&DAY_CONTENT.taqlid_type)||(vidEmb?'video':'audio');
-  var hasTqA=!!(DAY_AUDIOS&&DAY_AUDIOS.taqlid);
-  var showVid=(typ==='video')&&!!vidEmb;
-  var showAud=(typ==='audio')&&hasTqA;
-  if(!showVid&&!showAud){ if(vidEmb){showVid=true;} else if(hasTqA){showAud=true;} }
-  var hasTqT=!!(DAY_CONTENT&&(DAY_CONTENT.shadowing_ru||DAY_CONTENT.shadowing_uz));
-  var elV=document.getElementById('tq-video'),elVF=document.getElementById('tq-video-frame');
-  var elA=document.getElementById('tq-audio'),elT=document.getElementById('tq-text'),elE=document.getElementById('tq-empty'),elD=document.getElementById('tq-done');
-  if(elV)elV.style.display=showVid?'':'none';
-  window.TQ_VIDEO=showVid?vidEmb:'';
-  if(elA)elA.style.display=showAud?'':'none';
-  if(elT)elT.style.display=hasTqT?'':'none';
-  var anyTq=showVid||showAud||hasTqT;
-  if(elE)elE.style.display=anyTq?'none':'';
-  if(elD)elD.style.display=anyTq?'':'none';
-  /* Taqlid Gapirish bo'limidan butunlay olib tashlandi */
-  var gpt=document.getElementById('gp-taqlid');
-  if(gpt)gpt.style.display='none';
+  /* Taqlid va shadowing kursdan butunlay chiqarildi */
   show('s-gapiruv-menu');
 }
 /* ===== TAKROR · kartochkalar ===== */
@@ -2738,8 +2585,6 @@ function nextAtQ(){
 }
 
 // TAQLID
-function toggleTaqlidPlay(){toggleAudio(pTaqlid);}
-function openTaqlid(){var vf=document.getElementById('tq-video-frame');if(vf)vf.src=window.TQ_VIDEO||'';show('s-taqlid');}
 
 
 function openExercise(type){
@@ -2823,12 +2668,7 @@ function renderExerciseDetail(type){
       html+="<div class='matn-card'><div class='matn-level'>O\'qish uchun matn — B1</div><div class='matn-ru'>"+m.ru+"</div><div class='matn-uz'>"+m.uz+"</div></div>";
     }
     html+='</div>';
-  } else if(type==='audio'){
-    html='<div style="padding:0 0 12px;"><div class="audio-player-card"><div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;"><button class="audio-play-btn" id="play-btn" onclick="togglePlay()">▶</button><div><div style="font-size:14px;font-weight:600;color:#1a1a1a;">1-kun audio</div><div style="font-size:12px;color:#bbb;" id="audio-dur">0:00 / 0:00</div></div></div><div style="height:5px;background:#e8edf7;border-radius:99px;"><div id="audio-prog" style="height:100%;background:#1f54e0;border-radius:99px;width:0%;transition:width 0.1s;"></div></div></div><div class="audio-player-card"><div style="font-size:12px;color:#999;margin-bottom:12px;">Tinglang va takrorlang:</div><div class="shadowing-text">— Здравствуйте!<br>— Меня зовут Анна.<br>— Я живу в Москве.</div><div class="shadowing-uz">— Assalomu alaykum!<br>— Mening ismim Anna.<br>— Men Moskvada yashayman.</div><div style="font-size:12px;color:#1f54e0;margin-top:10px;font-weight:500;">↻ Kamida 3 marta takrorlang</div></div></div>';
-  } else if(type==='gapiruv'){
-    html='<div style="padding:0 0 12px;">';
-    VAZIFALAR.forEach(function(v){html+="<div class='vazifa-card'><div class='vaz-num'>"+v.num+"</div><div class='vaz-title'>"+v.title+"</div><div class='vaz-desc'>"+v.desc.replace(/\n/g,'<br>')+"</div><div class='vaz-format'>"+v.format+"</div></div>";});
-    html+='</div>';
+  /* audio va gapiruv shoxlari olib tashlandi — ular alohida ekranlarda */
   } else if(type==='grammar'){
     var activeGram=getActiveGrammar();
     if(activeGram){
@@ -2875,7 +2715,6 @@ function markGapiruvDone(){
 var DAY_AUDIOS={};
 var DAY_CONTENT={};
 var pAudirov={slot:'audirov',btnId:'play-btn',progId:'audio-prog',durId:'audio-dur',audio:null,_url:null};
-var pTaqlid={slot:'taqlid',btnId:'taqlid-play',progId:'taqlid-prog',durId:'taqlid-dur',audio:null,_url:null};
 function toggleAudio(cfg){
   var url=cfg.getUrl?cfg.getUrl():DAY_AUDIOS[cfg.slot];
   var btn=document.getElementById(cfg.btnId);
@@ -2956,9 +2795,6 @@ function applyDayTasks(){
   var map={vocab:'mc-lugat',formula:'mc-formula',audio:'mc-audio',speaking:'mc-gapiruv',grammar:'mc-grammar',reading:'mc-reading'};
   for(var k in map){var el=document.getElementById(map[k]);if(!el)continue;
     var on=loaded&&!isExam&&(allow.indexOf(k)!==-1);el.style.display=on?'':'none';}
-  /* Taqlid mashqlar ro'yxatidan butunlay olib tashlandi */
-  var mtq=document.getElementById('mc-taqlid');
-  if(mtq)mtq.style.display='none';
   var myq=document.getElementById('mc-yuqori');
   if(myq){var _hg=(getActiveGrammar()||[]).filter(function(x){return x.high;});
     myq.style.display=(loaded&&!isExam&&_hg.length)?'':'none';

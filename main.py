@@ -261,7 +261,7 @@ AI_SYSTEM = (
     "Agar daraja B1 bo'lsa, har lug'at so'ziga kontekst mashqi qo'sh: kx_q — so'z ishlatilgan tabiiy rus gapi, "
     "lekin o'sha so'z o'rniga ___ (uchta pastki chiziq) qo'yilgan; kx_a — bo'sh joyga to'g'ri keladigan so'z (gapdagi shakli); "
     "kx — 3 ta yaqin, lekin noto'g'ri variant (rus tilida, bir xil turkum). A1 uchun kx_q/kx_a ni bo'sh, kx ni [] qoldir. JSON sxemasi:\n"
-    '{"title":"dars nomi","shadowing_ru":"","shadowing_uz":"","razgovor_start":"",'
+    '{"title":"dars nomi","razgovor_start":"",'
     '"vocab":[{"ru":"","stress":"","uz":"","pos":"ot","passive":false,"ex1ru":"","ex1uz":"","ex2ru":"","ex2uz":"","sin":"","ant":"","nsv":"","sv":"","kx_q":"","kx_a":"","kx":[]}],'
     '"formulas":[{"ru":"","uz":"","passive":false,"ex1ru":"","ex1uz":"","ex2ru":"","ex2uz":""}],'
     '"audio_scripts":[{"slot":1,"title":"","ru":"","uz":""}],'
@@ -353,7 +353,7 @@ AI_PART_SYSTEM = {
     '"audio_questions":[{"q":"","options":["",""],"correct":"1","ref":0}]}'
  ),
  "reading": AI_RULES_COMMON + (
-    "Sen PDF dan O'QISH matnlarini va shadowing matnini ajratasan. Boshqa hech narsa qaytarma.\n"
+    "Sen PDF dan O'QISH matnlarini ajratasan. Boshqa hech narsa qaytarma.\n"
     "HAR BIR matn uchun alohida element:\n"
     "  level — matn sarlavhasi RUS tilida, PDF dagidek: \"Текст 1 · «Nom» (обязательный)\". "
     "Bo'sh QOLDIRMA;\n"
@@ -362,10 +362,9 @@ AI_PART_SYSTEM = {
     "  uz — tarjimasi, AYNAN shu qator va abzats tuzilishi bilan.\n"
     "reading_tasks — matnlarga oid 5-6 ta Верно/Неверно gapi (rus tilida), "
     "har biriga answer: \"1\" = Верно, \"0\" = Неверно.\n"
-    "shadowing_ru — «Shadowing» / «Таqlid» bo'limidagi gaplar, HAR BIRI ALOHIDA QATORDA, "
-    "PDF dagi raqamlari bilan. shadowing_uz — tarjimasi, xuddi shu qatorlar bilan.\n"
+    "DIQQAT: «Shadowing» / «Таqlid» bo'limini OLMA — u kursdan butunlay chiqarilgan.\n"
     'JSON: {"title":"dars nomi","reading_texts":[{"level":"","ru":"","uz":""}],'
-    '"reading_tasks":[{"q":"","answer":"1"}],"shadowing_ru":"","shadowing_uz":""}'
+    '"reading_tasks":[{"q":"","answer":"1"}]}'
  ),
  "speaking": AI_RULES_COMMON + (
     "Sen PDF dan OG'ZAKI va YOZMA topshiriqlarni ajratasan. Boshqa hech narsa qaytarma.\n"
@@ -394,7 +393,7 @@ PART_EMPTY = {
     "vocab":    {"vocab": [], "formulas": []},
     "grammar":  {"grammar": [], "phonetics": [], "mistakes": [], "can_do": []},
     "audio":    {"audio_scripts": [], "audio_questions": []},
-    "reading":  {"reading_texts": [], "reading_tasks": [], "shadowing_ru": "", "shadowing_uz": ""},
+    "reading":  {"reading_texts": [], "reading_tasks": []},
     "speaking": {"speaking_questions": [], "writing_tasks": [], "exam_questions": []},
 }
 
@@ -515,10 +514,9 @@ def polish_lesson(data, day):
         if not (a.get("title") or "").strip():
             a["title"] = f"{int(a.get('slot') or (i + 1))}-audio"
 
-    for k in ("shadowing_ru", "shadowing_uz"):
-        v = data.get(k)
-        if isinstance(v, str) and "\n" not in v and len(v) > 120:
-            data[k] = re.sub(r"(?<=[.!?\u2026])\s+(?=\d{1,2}\.\s)", "\n", v)
+    # shadowing kursdan chiqarilgan — AI qaytarsa ham tashlab yuboramiz
+    data["shadowing_ru"] = ""
+    data["shadowing_uz"] = ""
 
     for w in (data.get("writing_tasks") or []):
         if isinstance(w, dict):
@@ -1193,8 +1191,8 @@ DAY_KIND_BRIEF = {
               "(har audio uchun alohida skript, slot=1,2,3) va speaking_questions. "
               "Har audio ostidagi mashqlar section=audio, ref=audio raqami-1 (1-audio uchun ref=0). "
               "vocab, formulas, grammar, reading_texts ni BO'SH [] qoldir."),
-    "matn": ("Bu O'QISH kuni. Kerak: reading_texts (matnlar), reading_tasks, "
-             "shadowing_ru/shadowing_uz (taqlid matni) va speaking_questions. "
+    "matn": ("Bu O'QISH kuni. Kerak: reading_texts (matnlar), reading_tasks "
+             "va speaking_questions. Shadowing / taqlid OLINMAYDI. "
              "vocab, formulas, grammar, audio_questions ni BO'SH [] qoldir."),
     "exam": "Bu IMTIHON kuni. Kerak: exam_questions. Qolgan bo'limlarni BO'SH [] qoldir.",
 }
@@ -2886,30 +2884,88 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
   </div>
 
   <div class="panel" id="p-lessons">
+    <style>
+    .lw{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;}
+    .lw-left{flex:0 0 300px;max-width:100%;}
+    .lw-right{flex:999 1 420px;min-width:0;}
+    .lv-seg{display:flex;background:rgba(128,140,170,.14);border-radius:10px;padding:3px;gap:3px;margin-bottom:10px;}
+    .lv-seg button{flex:1;border:0;cursor:pointer;padding:9px 0;border-radius:8px;font-size:13px;font-weight:700;
+      background:transparent;color:inherit;opacity:.65;font-family:inherit;}
+    .lv-seg button.on{background:#1f54e0;color:#fff;opacity:1;}
+    .dq{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:9px;padding:9px 11px;
+      font-size:13px;font-family:inherit;margin-bottom:10px;}
+    .dgrp{font-size:10.5px;font-weight:800;opacity:.5;text-transform:uppercase;letter-spacing:.06em;padding:11px 6px 5px;}
+    .drow{width:100%;text-align:left;cursor:pointer;border:0;border-left:3px solid transparent;background:transparent;
+      border-radius:0 9px 9px 0;padding:9px 11px;margin-bottom:2px;display:flex;align-items:center;gap:10px;
+      font-family:inherit;color:inherit;}
+    .drow:hover{background:rgba(128,140,170,.1);}
+    .drow.on{background:rgba(31,84,224,.13);border-left-color:#1f54e0;}
+    .drow .dn{font-size:13px;font-weight:800;width:54px;flex:0 0 54px;}
+    .drow .dmid{flex:1;min-width:0;}
+    .drow .dk{display:block;font-size:11.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .dbar{display:block;height:4px;border-radius:3px;background:rgba(128,140,170,.22);margin-top:5px;}
+    .dbar i{display:block;height:4px;border-radius:3px;}
+    .dpct{font-size:11px;font-weight:800;width:36px;text-align:right;flex:0 0 36px;}
+    .dchips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px;}
+    .dchip{font-size:12px;font-weight:600;padding:7px 12px;border-radius:9px;}
+    .dsec{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:11px;
+      background:rgba(128,140,170,.09);margin-bottom:7px;}
+    .dsec b{font-size:13px;}
+    .dsec s{display:block;font-size:11.5px;opacity:.6;text-decoration:none;margin-top:1px;}
+    .ddot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;}
+    .dhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:3px;}
+    </style>
+
     <h1>Darslar</h1>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:16px;">
-      <div class="section" style="margin:0;">
-        <h2>🤖 AI bilan to'ldirish</h2>""" + ai_warn + """
-        <div class="row2"><div><label>Daraja</label><select id="ai_l"><option selected>A1</option><option>B1</option></select></div><div style="max-width:90px"><label>Kun</label><input type="number" id="ai_d" min="1" value="1"></div></div>
-        <label>PDF fayl</label><input type="file" id="ai_f" accept="application/pdf">
-        <button class="act" id="aiBtn" onclick="aiFill()">🤖 To'ldirish</button>
-        <button class="btn-sm" id="aiCancel" onclick="aiCancel()" style="display:none;">Bekor qilish</button>
-        <div class="hint" style="margin-top:12px;font-weight:600;">📎 Yuklangan fayllar</div>
-        <div style="display:flex;gap:8px;margin:8px 0;">
-          <button class="btn-sm ftab" id="ftab-A1" onclick="fileTab('A1')">A1 (""" + str(n_a1) + """)</button>
-          <button class="btn-sm ftab" id="ftab-B1" onclick="fileTab('B1')">B1 (""" + str(n_b1) + """)</button>
+    <div class="lw">
+
+      <div class="lw-left section" style="margin:0;padding:14px;">
+        <div class="lv-seg">
+          <button id="lvA1" class="on" onclick="lsLevel('A1')">A1–A2</button>
+          <button id="lvB1" onclick="lsLevel('B1')">B1–B2</button>
         </div>
-        """ + rows_files + """
+        <label for="lsq" style="position:absolute;left:-9999px">Kun qidirish</label>
+        <input id="lsq" class="dq" type="search" placeholder="Kun yoki mavzu…" oninput="lsRender()">
+        <div id="lsList"><div class="hint" style="padding:14px 6px;">Yuklanmoqda…</div></div>
       </div>
-      <div class="section" style="margin:0;">
-        <h2>✏️ Qo'lda qo'shish / tahrirlash</h2>
-        <div class="row2"><div><label>Daraja</label><select id="nl"><option selected>A1</option><option>B1</option></select></div><div style="max-width:90px"><label>Kun</label><input type="number" id="nd" min="1" value="1"></div></div>
-        <div class="hint">Mavjud bo'lsa ochadi, bo'lmasa yangi yaratadi.</div>
-        <button class="act" onclick="openLesson()">Ochish →</button>
+
+      <div class="lw-right">
+        <div class="section" style="margin:0 0 12px;">
+          <div class="dhead">
+            <h2 id="dTitle" style="margin:0;">Kun tanlang</h2>
+            <span id="dKind" class="hint" style="font-weight:700;"></span>
+            <div style="margin-left:auto;display:flex;gap:8px;">
+              <button class="btn-sm" id="dOpen" onclick="lsOpen()">Tahrirlash</button>
+            </div>
+          </div>
+          <div class="hint" id="dSub" style="margin-bottom:4px;"></div>
+          <div class="dchips" id="dChips"></div>
+          <div id="dSecs"></div>
+        </div>
+
+        <div class="section" style="margin:0 0 12px;">
+          <h2>🤖 PDF dan to'ldirish</h2>""" + ai_warn + """
+          <div class="row2">
+            <div><label>Daraja</label><select id="ai_l"><option selected>A1</option><option>B1</option></select></div>
+            <div style="max-width:90px"><label>Kun</label><input type="number" id="ai_d" min="1" value="1"></div>
+          </div>
+          <label>PDF fayl</label><input type="file" id="ai_f" accept="application/pdf" onchange="aiFill()">
+          <button class="act" id="aiBtn" onclick="aiFill()">🤖 To'ldirish</button>
+          <div class="hint" style="margin-top:6px;">PDF tanlaganingizda AI o'zi boshlaydi. Mashqlar avtomatik saqlanadi, kontentni esa ko'rib chiqib «Saqlash» ni bosasiz.</div>
+          <button class="btn-sm" id="aiCancel" onclick="aiCancel()" style="display:none;">Bekor qilish</button>
+          <div id="aiWarn" class="hint" style="margin-top:10px;display:none;"></div>
+        </div>
+
+        <div class="section" style="margin:0;">
+          <h2>📎 Yuklangan PDF fayllar</h2>
+          <div style="display:flex;gap:8px;margin:8px 0;">
+            <button class="btn-sm ftab" id="ftab-A1" onclick="fileTab('A1')">A1 (""" + str(n_a1) + """)</button>
+            <button class="btn-sm ftab" id="ftab-B1" onclick="fileTab('B1')">B1 (""" + str(n_b1) + """)</button>
+          </div>
+          """ + rows_files + """
+        </div>
       </div>
     </div>
-    <div class="seg2"><button class="seg2b on" data-lv="A1" onclick="filterLevel(this)">A1</button><button class="seg2b" data-lv="B1" onclick="filterLevel(this)">B1</button></div>
-    <div id="lessonList">""" + rows_lessons + """</div>
   </div>
 
   <div class="panel" id="p-videos">
@@ -3227,6 +3283,7 @@ function openPanel(p){
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.panel===p));
   document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id==='p-'+p));
   if(p==='videos')vLoad(vSec);
+  if(p==='lessons'&&!LS.data)lsLoad();
   document.getElementById('sidebar').classList.remove('open');
 }
 function nav(btn){var p=btn.dataset.panel;location.hash=p;openPanel(p);}
@@ -3471,21 +3528,126 @@ function applyTheme(t){var b=document.getElementById('themeBtn');if(t==='light')
 function toggleTheme(){var t=document.body.classList.contains('light')?'dark':'light';try{localStorage.setItem('admin_theme',t);}catch(e){}applyTheme(t);}
 (function(){var t='dark';try{t=localStorage.getItem('admin_theme')||'dark';}catch(e){}applyTheme(t);})();
 
-function openLesson(){location.href='/admin/lesson?level='+document.getElementById('nl').value+'&day='+document.getElementById('nd').value;}
-function filterLevel(btn){document.querySelectorAll('#p-lessons .seg2b[data-lv]').forEach(function(b){b.classList.toggle('on',b===btn);});var lv=btn.dataset.lv;document.querySelectorAll('#lessonList .lvl-block').forEach(function(bl){bl.style.display=(bl.dataset.level===lv)?'block':'none';});var ll=document.getElementById('lessonList');if(lv==='B1'){ll.style.setProperty('--lacc','#e42a3b');ll.style.setProperty('--lacc-d','#a3141f');ll.style.setProperty('--lacc-soft','#fde8ea');}else{ll.style.setProperty('--lacc','#1f54e0');ll.style.setProperty('--lacc-d','#16308f');ll.style.setProperty('--lacc-soft','#e8eefc');}}
 function lsave(day,lv){try{sessionStorage.setItem('lret',JSON.stringify({lv:lv,day:day}));}catch(e){}}
 (function(){
+  /* dars tahriridan qaytganda o'sha kunni ochamiz */
   var lret=null;try{lret=JSON.parse(sessionStorage.getItem('lret')||'null');sessionStorage.removeItem('lret');}catch(e){}
-  var onL=document.getElementById('p-lessons').classList.contains('active');
-  if(lret&&lret.lv&&onL){
-    var b=document.querySelector('#p-lessons .seg2b[data-lv="'+lret.lv+'"]');
-    if(b){filterLevel(b);setTimeout(function(){var t=document.querySelector('#lessonList .lvl-block[data-level="'+lret.lv+'"] .ltile[data-day="'+lret.day+'"]');if(t)t.scrollIntoView({block:'center'});},80);return;}
-  }
-  var f=document.querySelector('#p-lessons .seg2b.on[data-lv]');if(f)filterLevel(f);
+  if(lret&&lret.lv){ LS.lvl=lret.lv; LS.retDay=lret.day; }
+  if(document.getElementById('p-lessons').classList.contains('active')) lsLoad();
 })();
 var aiAbort=null;
+var LS = { lvl:'A1', day:null, data:null };
+
+function lsKindName(k){ return {dars:'Dars kuni', audio:'Audirovanie kuni', matn:"O'qish kuni", exam:'Imtihon kuni'}[k] || k; }
+function lsKindColor(k){ return {dars:'#1f54e0', audio:'#0e8a73', matn:'#b26a00', exam:'#6b4ef0'}[k] || '#8a93a8'; }
+function lsPctColor(p){ return p===100 ? '#25c274' : (p>=60 ? '#f0a922' : '#c0392b'); }
+function lsEsc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function lsLoad(){
+  fetch('/admin/lessons-overview').then(function(r){return r.json();}).then(function(j){
+    if(!j||!j.ok){document.getElementById('lsList').innerHTML='<div class="hint" style="padding:14px 6px;">Yuklab bo\'lmadi</div>';return;}
+    LS.data = j.levels;
+    document.getElementById('lvA1').className = (LS.lvl==='A1'?'on':'');
+    document.getElementById('lvB1').className = (LS.lvl==='B1'?'on':'');
+    lsRender();
+    var a = (LS.data[LS.lvl]||[]);
+    var want = LS.retDay ? a.filter(function(d){return d.day===LS.retDay;})[0] : null;
+    LS.retDay = null;
+    var first = want || a.filter(function(d){return d.pct<100;})[0] || a[0];
+    if(first) lsPick(first.day);
+  }).catch(function(){
+    document.getElementById('lsList').innerHTML='<div class="hint" style="padding:14px 6px;">Yuklab bo\'lmadi</div>';
+  });
+}
+
+function lsLevel(lv){
+  LS.lvl = lv; LS.day = null;
+  document.getElementById('lvA1').className = (lv==='A1'?'on':'');
+  document.getElementById('lvB1').className = (lv==='B1'?'on':'');
+  var sel=document.getElementById('ai_l'); if(sel) sel.value = lv;
+  lsRender();
+  var a=(LS.data&&LS.data[lv])||[];
+  var first = a.filter(function(d){return d.pct<100;})[0] || a[0];
+  if(first) lsPick(first.day);
+}
+
+function lsRender(){
+  if(!LS.data) return;
+  var days = LS.data[LS.lvl] || [];
+  var q = (document.getElementById('lsq').value||'').trim().toLowerCase();
+  if(q) days = days.filter(function(d){
+    return String(d.day).indexOf(q)===0 || (d.title||'').toLowerCase().indexOf(q)>=0
+        || lsKindName(d.kind).toLowerCase().indexOf(q)>=0;
+  });
+  var h='', wk=0;
+  days.forEach(function(d){
+    var w = Math.floor((d.day-1)/7)+1;
+    if(w!==wk){ wk=w; h += '<div class="dgrp">'+w+'-hafta</div>'; }
+    var pc = lsPctColor(d.pct);
+    h += '<button class="drow'+(LS.day===d.day?' on':'')+'" onclick="lsPick('+d.day+')">'
+       +   '<span class="dn">'+d.day+'-kun</span>'
+       +   '<span class="dmid">'
+       +     '<span class="dk" style="color:'+lsKindColor(d.kind)+';font-weight:700;">'+lsKindName(d.kind)+'</span>'
+       +     '<span class="dbar"><i style="width:'+d.pct+'%;background:'+pc+';"></i></span>'
+       +   '</span>'
+       +   '<span class="dpct" style="color:'+pc+';">'+d.pct+'%</span>'
+       + '</button>';
+  });
+  if(!h) h='<div class="hint" style="padding:14px 6px;">Topilmadi</div>';
+  document.getElementById('lsList').innerHTML = h;
+}
+
+function lsPick(day){
+  LS.day = day;
+  var d = (LS.data[LS.lvl]||[]).filter(function(x){return x.day===day;})[0];
+  if(!d) return;
+  lsRender();
+  document.getElementById('dTitle').textContent = day+'-kun';
+  var kd = document.getElementById('dKind');
+  kd.textContent = lsKindName(d.kind);
+  kd.style.color = lsKindColor(d.kind);
+  document.getElementById('dSub').textContent = (LS.lvl==='A1'?'A1–A2':'B1–B2') + (d.title ? ' · '+d.title : ' · kontent yo‘q');
+
+  var miss = d.parts.filter(function(p){return !p.v;});
+  var ch = '<span class="dchip" style="background:rgba(37,194,116,.16);color:#0e8a73;">'+d.pct+'% to‘ldirilgan</span>';
+  miss.forEach(function(p){
+    ch += '<span class="dchip" style="background:rgba(192,57,43,.14);color:#c0392b;">'+lsEsc(p.name)+' yo‘q</span>';
+  });
+  if(!miss.length) ch += '<span class="dchip" style="background:rgba(37,194,116,.16);color:#0e8a73;">hammasi joyida</span>';
+  document.getElementById('dChips').innerHTML = ch;
+
+  var sh='';
+  d.parts.forEach(function(p){
+    var ok = p.v>0;
+    sh += '<div class="dsec">'
+        +   '<span class="ddot" style="background:'+(ok?'#25c274':'#c0392b')+';"></span>'
+        +   '<span style="flex:1;min-width:0;"><b>'+lsEsc(p.name)+'</b>'
+        +     '<s>'+(ok ? p.v+' ta' : 'yo‘q')+'</s></span>'
+        + '</div>';
+  });
+  document.getElementById('dSecs').innerHTML = sh;
+
+  var sel=document.getElementById('ai_l'); if(sel) sel.value = LS.lvl;
+  var dd=document.getElementById('ai_d'); if(dd) dd.value = day;
+
+  var w=document.getElementById('aiWarn');
+  var tasks = d.parts.filter(function(p){return p.name==='Mashqlar';})[0];
+  if(w){
+    if(tasks && tasks.v>0){
+      w.style.display=''; w.style.color='#b26a00';
+      w.textContent='Diqqat: bu kunda '+tasks.v+' ta mashq bor. AI to‘ldirsa, ular yangisi bilan almashadi.';
+    } else { w.style.display='none'; }
+  }
+}
+
+function lsOpen(){
+  if(!LS.day) return alert('Avval kun tanlang');
+  location.href='/admin/lesson?level='+LS.lvl+'&day='+LS.day;
+}
+
 async function aiFill(){
   var f=document.getElementById("ai_f");if(!f.files.length)return alert("PDF tanlang");
+  var _b=document.getElementById("aiBtn"); if(_b&&_b.disabled)return;
   var lvl=document.getElementById("ai_l").value,day=document.getElementById("ai_d").value;
   var fname=f.files[0].name;
   if(!confirm(lvl+" · "+day+"-kun — "+fname+" dan AI to'ldirsinmi? Avval ko'rib chiqasiz, keyin saqlaysiz."))return;
@@ -3724,7 +3886,6 @@ textarea{min-height:96px;resize:vertical;line-height:1.55;}
   <div class="scard" onclick="openSec('formulas')"><div class="ic" style="background:#EEEDFE;color:#3C3489;">💬</div><div><div class="snm">Nutq formulalari</div><div class="ssub" id="cnt-formulas">0 ta</div></div><span class="chev">›</span></div>
   <div class="scard" onclick="openSec('audio')"><div class="ic" style="background:#E1F5EE;color:#085041;">🎧</div><div><div class="snm">Audio mashq</div><div class="ssub">Audio + test savollari</div></div><span class="chev">›</span></div>
   <div class="scard" onclick="openSec('speaking')"><div class="ic" style="background:#E6F1FB;color:#0C447C;">🎤</div><div><div class="snm">Gapirish</div><div class="ssub" id="cnt-speaking">0 ta savol</div></div><span class="chev">›</span></div>
-  <div class="scard" onclick="openSec('shadowing')"><div class="ic" style="background:#EEEDFE;color:#3C3489;">🎧</div><div><div class="snm">Shadowing (taqlid)</div><div class="ssub">Matn + audio + video</div></div><span class="chev">›</span></div>
   <div class="scard" onclick="openSec('grammar')"><div class="ic" style="background:#FAEEDA;color:#633806;">📘</div><div><div class="snm">Grammatika</div><div class="ssub" id="cnt-grammar">0 ta konstruksiya</div></div><span class="chev">›</span></div>
   <div class="scard" onclick="openSec('reading')"><div class="ic" style="background:#FDE8EA;color:#8a1f2b;">📄</div><div><div class="snm">O'qish mashqi</div><div class="ssub" id="cnt-reading_texts">matn + Правда/Не правда</div></div><span class="chev">›</span></div>
   <div class="scard" onclick="openSec('exam')"><div class="ic" style="background:#E8EEFC;color:#15347e;">🎓</div><div><div class="snm">Imtihon savollari</div><div class="ssub" id="cnt-exam_questions">Imtihon kuni uchun</div></div><span class="chev">›</span></div>
@@ -5180,6 +5341,77 @@ def admin_enrich():
 @require_admin
 def admin_urok_page():
     return UROK_PAGE
+
+
+@flask_app.route("/admin/lessons-overview")
+def admin_lessons_overview():
+    """Har kunning to'ldirilganligi — ikki panelli Darslar sahifasi uchun."""
+    check_api_auth()
+    conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("SELECT * FROM content ORDER BY level, day")
+    rows = cur.fetchall()
+    cur.execute("SELECT level, day, slot FROM audios")
+    auds = cur.fetchall()
+    cur.close(); conn.close()
+
+    have_aud = {}
+    for a in auds:
+        have_aud.setdefault((a["level"], int(a["day"])), set()).add(a["slot"])
+
+    def jlen(row, key):
+        v = row.get(key)
+        if isinstance(v, list):
+            return len(v)
+        if isinstance(v, str) and v.strip():
+            try:
+                p = json.loads(v)
+                return len(p) if isinstance(p, list) else 0
+            except Exception:
+                return 0
+        return 0
+
+    out = {"A1": [], "B1": []}
+    by = {(r["level"], int(r["day"])): r for r in rows}
+    maxday = {}
+    for lvl in ("A1", "B1"):
+        ds = [int(r["day"]) for r in rows if r["level"] == lvl]
+        maxday[lvl] = max(ds) if ds else 0
+
+    for lvl in ("A1", "B1"):
+        last = max(maxday[lvl], 7)
+        last = ((last - 1) // 7 + 1) * 7          # haftani to'ldirib ko'rsatamiz
+        for day in range(1, last + 1):
+            r = by.get((lvl, day)) or {}
+            kind = day_kind(day)
+            aud = have_aud.get((lvl, day), set())
+            parts = []   # (nom, bor_mi, kerak_mi, qiymat)
+            if kind == "dars":
+                parts = [("Lug'at", jlen(r, "vocab"), True),
+                         ("Iboralar", jlen(r, "formulas"), True),
+                         ("Grammatika", jlen(r, "grammar"), True),
+                         ("Xatolar", jlen(r, "mistakes"), True),
+                         ("Mashqlar", jlen(r, "tasks"), True)]
+            elif kind == "audio":
+                parts = [("Audio matn", jlen(r, "audio_scripts"), True),
+                         ("Test savoli", jlen(r, "audio_questions"), True),
+                         ("Mashqlar", jlen(r, "tasks"), True),
+                         ("Audio fayl", len([x for x in aud if x.startswith("audio")]), True)]
+            elif kind == "matn":
+                parts = [("Matnlar", jlen(r, "reading_texts"), True),
+                         ("Savollar", jlen(r, "reading_tasks"), True),
+                         ("Mashqlar", jlen(r, "tasks"), True)]
+            else:  # exam
+                parts = [("Imtihon savollari", jlen(r, "exam_questions"), True)]
+
+            done = sum(1 for _, v, _ in parts if v > 0)
+            pct = int(round(done * 100.0 / max(1, len(parts))))
+            out[lvl].append({
+                "day": day, "kind": kind,
+                "title": (r.get("title") or "").strip(),
+                "pct": pct,
+                "parts": [{"name": n, "v": v} for n, v, _ in parts],
+            })
+    return {"ok": True, "levels": out}
 
 
 @flask_app.route("/admin/urok-get")

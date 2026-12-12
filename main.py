@@ -3545,7 +3545,7 @@ function lsEsc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</
 
 function lsLoad(){
   fetch('/admin/lessons-overview').then(function(r){return r.json();}).then(function(j){
-    if(!j||!j.ok){document.getElementById('lsList').innerHTML='<div class="hint" style="padding:14px 6px;">Yuklab bo\'lmadi</div>';return;}
+    if(!j||!j.ok){document.getElementById('lsList').innerHTML='<div class="hint" style="padding:14px 6px;">Yuklab bo‘lmadi</div>';return;}
     LS.data = j.levels;
     document.getElementById('lvA1').className = (LS.lvl==='A1'?'on':'');
     document.getElementById('lvB1').className = (LS.lvl==='B1'?'on':'');
@@ -3556,7 +3556,7 @@ function lsLoad(){
     var first = want || a.filter(function(d){return d.pct<100;})[0] || a[0];
     if(first) lsPick(first.day);
   }).catch(function(){
-    document.getElementById('lsList').innerHTML='<div class="hint" style="padding:14px 6px;">Yuklab bo\'lmadi</div>';
+    document.getElementById('lsList').innerHTML='<div class="hint" style="padding:14px 6px;">Yuklab bo‘lmadi</div>';
   });
 }
 

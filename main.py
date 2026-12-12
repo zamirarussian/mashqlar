@@ -4814,8 +4814,34 @@ function renderAudio(audios){
     var inp=document.createElement('input');inp.type='file';inp.accept='audio/*';inp.style.maxWidth='190px';
     var btn=document.createElement('button');btn.className='up';btn.textContent='Yuklash';
     btn.onclick=function(){uploadAudio(slot,inp,btn);};
-    div.appendChild(inp);div.appendChild(btn);box.appendChild(div);
+    div.appendChild(inp);div.appendChild(btn);
+    if(audios[slot]){
+      var del=document.createElement('button');del.className='up';del.textContent='O\u2018chirish';
+      del.style.background='#fdeaea';del.style.color='#c0392b';
+      del.onclick=function(){delAudio(slot,del);};
+      div.appendChild(del);
+    }
+    box.appendChild(div);
   });
+}
+async function uploadAudio(slot,inp,btn){
+  if(!inp.files.length)return alert('Fayl tanlang');
+  var fd=new FormData();fd.append('level',LEVEL);fd.append('day',DAY);fd.append('slot',slot);fd.append('file',inp.files[0]);
+  var ot=btn.textContent;btn.disabled=true;btn.textContent='Yuklanmoqda\u2026';
+  try{
+    var r=await fetch('/admin/upload-audio',{method:'POST',body:fd});
+    btn.disabled=false;btn.textContent=ot;
+    if(r.ok){load();}
+    else{var j=await r.json().catch(function(){return{};});alert('Xato: '+(j.error||r.status));}
+  }catch(e){btn.disabled=false;btn.textContent=ot;alert('Yuklanmadi. Internet sekin bo\u2018lsa biroz kuting va qayta urining.');}
+}
+async function delAudio(slot,btn){
+  if(!confirm('Shu audio o\u2018chirilsinmi?'))return;
+  btn.disabled=true;
+  var r=await fetch('/admin/delete-audio',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({level:LEVEL,day:DAY,slot:slot})});
+  btn.disabled=false;
+  if(r.ok)load();else alert('Xato');
 }
 function showW1Note(){
   var el=document.getElementById('w1note');if(!el)return;
@@ -6931,6 +6957,22 @@ def admin_upload_audio():
         logger.exception("R2 yuklash xato")
         return {"ok": False, "error": str(e)}, 500
     return {"ok": True, "url": url}
+
+@flask_app.route("/admin/delete-audio", methods=["POST"])
+def admin_delete_audio():
+    check_api_auth()
+    d = request.json or {}
+    level = (d.get("level") or "").strip()
+    slot = (d.get("slot") or "").strip()
+    try:
+        day = int(d.get("day"))
+    except Exception:
+        return {"ok": False, "error": "kun noto'g'ri"}, 400
+    if not level or slot not in AUDIO_SLOTS:
+        return {"ok": False, "error": "ma'lumot to'liq emas"}, 400
+    delete_audio(level, day, slot)
+    return {"ok": True}
+
 
 @flask_app.route("/admin/broadcast", methods=["POST"])
 def admin_broadcast():

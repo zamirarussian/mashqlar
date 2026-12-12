@@ -2584,8 +2584,6 @@ function nextAtQ(){
   }
 }
 
-// TAQLID
-
 
 function openExercise(type){
   curExercise=type;
@@ -2740,7 +2738,7 @@ function loadDayAudios(d){
   var lvl=(curLevel==='B1-B2')?'B1':'A1';
   DAY_AUDIOS={};DAY_CONTENT={};applyDayTasks();
   Object.keys(AUD_P).forEach(function(k){var c=AUD_P[k];if(c.audio)c.audio.pause();c.audio=null;c._url=null;});
-  [pAudirov,pTaqlid].forEach(function(c){if(c.audio)c.audio.pause();c.audio=null;c._url=null;
+  [pAudirov].forEach(function(c){if(c.audio)c.audio.pause();c.audio=null;c._url=null;
     var b=document.getElementById(c.btnId);if(b)b.textContent='▶';
     var p=document.getElementById(c.progId);if(p)p.style.width='0%';});
   fetch('/api/content?level='+lvl+'&day='+d,{headers:{'X-Telegram-Init-Data':INIT_DATA}}).then(function(r){return r.json();})

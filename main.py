@@ -3960,29 +3960,8 @@ textarea{min-height:96px;resize:vertical;line-height:1.55;}
   <div id="L_speaking_questions"></div><button class="add" onclick="addCard('speaking_questions')">+ Savol qo'shish</button>
   <button class="save" onclick="saveLesson(1)">💾 Saqlash</button>
 </div>
-<div class="screen" id="sc-shadowing">
-  <button class="backbtn" onclick="showMenu()">← Menyu</button><h2>🎧 Shadowing (taqlid)</h2>
-  <div class="fixed">
-    <div class="subt">MATN (ruscha + o'zbekcha)</div>
-    <label class="flbl">Ruscha</label><textarea id="f_shadowing_ru"></textarea>
-    <label class="flbl">O'zbekcha</label><textarea id="f_shadowing_uz"></textarea>
-    <button id="aiShadowBtn" onclick="aiShadowing()" style="width:100%;padding:11px;border:none;border-radius:10px;background:#6b4ef0;color:#fff;font-size:13px;font-weight:700;cursor:pointer;margin-top:8px;">🤖 AI: PDF'dan shadowing matni ol</button>
-    <div class="hint" style="margin-top:6px;">Pastdagi «QO'SHIMCHA MATERIAL (PDF)» ga PDF yuklang (ichida «A1 23-kun» kabi). AI shu daraja+kun matnini oladi (A1: 4-5 gap, B1: 6-8 gap).</div>
-  </div>
-  <div class="fixed">
-    <div class="subt">🎬 VIDEO / 🎧 AUDIO</div>
-    <label class="flbl">Taqlid turi</label>
-    <select id="f_taqlid_type" style="width:100%;padding:11px;border-radius:9px;border:1px solid #ccc;font-family:inherit;font-size:14px;">
-      <option value="audio">🎧 Audio</option>
-      <option value="video">🎬 Video (YouTube)</option>
-    </select>
-    <label class="flbl" style="margin-top:10px;">Video (YouTube URL)</label>
-    <input id="f_taqlid_video" type="text" placeholder="https://youtu.be/..." style="width:100%;padding:11px;border-radius:9px;border:1px solid #ccc;font-family:inherit;font-size:14px;">
-    <label class="flbl" style="margin-top:10px;">Audio fayl</label>
-    <div id="taqlidAudioBox"></div>
-  </div>
-  <button class="save" onclick="saveLesson(1)">💾 Saqlash</button>
-</div>
+<!-- Shadowing ekrani olib tashlandi -->
+
 <div class="screen" id="sc-grammar">
   <button class="backbtn" onclick="showMenu()">← Menyu</button><h2>📘 Grammatika</h2>
   <div class="fixed">
@@ -4158,31 +4137,6 @@ function distributeVocab(){
     else alert((j&&j.error)||'Xato');
   }).catch(function(){b.disabled=false;b.textContent=ot;alert('Xato');});
 }
-function aiShadowing(){
-  if(!confirm("Materiallardagi PDF'dan AI shu kun uchun shadowing matni tayyorlaydi. Mavjud matn almashadi. Davom etamizmi?"))return;
-  var b=document.getElementById('aiShadowBtn');b.disabled=true;var ot=b.textContent;b.textContent='⏳ AI ishlayapti (30-60s)...';
-  fetch('/admin/ai-shadowing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({level:LEVEL,day:DAY})}).then(function(r){return r.json();}).then(function(j){
-    b.disabled=false;b.textContent=ot;
-    if(j&&j.ok){document.getElementById('f_shadowing_ru').value=j.shadowing_ru||'';document.getElementById('f_shadowing_uz').value=j.shadowing_uz||'';alert("AI tayyorladi! Ko'rib chiqing va Saqlash ni bosing.");}
-    else alert((j&&j.error)||'Xato');
-  }).catch(function(){b.disabled=false;b.textContent=ot;alert('Xato');});
-}
-async function aiTopupReading(){
-  var btn=document.getElementById('topupBtnR');if(!btn)return;
-  if(!confirm("Saqlangan PDF'dan AI o'qish matni va topshiriqlarni tayyorlaydi. Mavjud o'qish almashadi. Davom etamizmi?"))return;
-  var ob=btn.textContent;btn.disabled=true;btn.textContent='⏳ AI ishlayapti (30-60 soniya)...';
-  try{
-    var r=await fetch('/admin/ai-topup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({level:LEVEL,day:DAY})});
-    var j=await r.json();
-    if(!j.ok){alert(j.error||'Xato');btn.disabled=false;btn.textContent=ob;return;}
-    if(j.reading_texts&&j.reading_texts.length){document.getElementById('L_reading_texts').innerHTML='';j.reading_texts.forEach(function(it){addCard('reading_texts',it);});}
-    if(j.reading_tasks&&j.reading_tasks.length){document.getElementById('L_reading_tasks').innerHTML='';j.reading_tasks.forEach(function(it){addCard('reading_tasks',it);});}
-    updateCounts();
-    alert("AI to'ldirdi: "+((j.reading_texts||[]).length)+" matn, "+((j.reading_tasks||[]).length)+" gap. Ko'rib chiqing va Saqlash ni bosing.");
-  }catch(e){alert('Xato: '+e);}
-  btn.disabled=false;btn.textContent=ob;
-}
-
 function renderAudio(audios){
   audios=audios||{};var box=document.getElementById('audioBox');box.innerHTML='';
   var slots={audio1:'1-audio',audio2:'2-audio',audio3:'3-audio',audirov:'Audirovaniye (eski)'};
@@ -4257,8 +4211,6 @@ async function load(){
     try{var ar=await fetch('/api/content?level='+LEVEL+'&day='+DAY);var ad=await ar.json();d.audios=ad.audios||{};d.materials=ad.materials||{};}catch(e){d.audios={};d.materials={};}}
   else{var r=await fetch('/api/content?level='+LEVEL+'&day='+DAY);d=await r.json();}
   document.getElementById('f_title').value=d.title||'';
-  document.getElementById('f_shadowing_ru').value=d.shadowing_ru||'';
-  document.getElementById('f_shadowing_uz').value=d.shadowing_uz||'';
   document.getElementById('f_razgovor_start').value=d.razgovor_start||'';
   var gv=d.grammar_video||'';document.getElementById('gv_on').checked=!!gv;var gu=document.getElementById('gv_url');gu.value=gv;gu.disabled=!gv;
   document.getElementById('f_taqlid_type').value=d.taqlid_type||'audio';
@@ -4274,8 +4226,8 @@ async function saveLesson(toMenu){
   var et=[];document.querySelectorAll('.etask').forEach(function(c){if(c.checked)et.push(c.dataset.t);});
   var body={level:LEVEL,day:DAY,
     title:document.getElementById('f_title').value,
-    shadowing_ru:document.getElementById('f_shadowing_ru').value,
-    shadowing_uz:document.getElementById('f_shadowing_uz').value,
+    shadowing_ru:'',
+    shadowing_uz:'',
     razgovor_start:document.getElementById('f_razgovor_start').value,
     grammar_video:(document.getElementById('gv_on').checked?document.getElementById('gv_url').value.trim():''),
     taqlid_type:document.getElementById('f_taqlid_type').value,
@@ -4299,7 +4251,7 @@ async function delLesson(){
   location.href='/admin#lessons';
 }
 var MATERIALS={};
-var MAT_SECS={vocab:'sc-vocab',formula:'sc-formulas',audio:'sc-audio',shadowing:'sc-shadowing',grammar:'sc-grammar',writing:'sc-writing'};
+var MAT_SECS={vocab:'sc-vocab',formula:'sc-formulas',audio:'sc-audio',grammar:'sc-grammar',writing:'sc-writing'};
 function setupMaterials(){
   for(var sec in MAT_SECS){
     var screen=document.getElementById(MAT_SECS[sec]);if(!screen)continue;

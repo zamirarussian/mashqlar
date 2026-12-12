@@ -3279,11 +3279,12 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
 </div>
 
 <script>
+var LS = { lvl:'A1', day:null, data:null };
 function openPanel(p){
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.panel===p));
   document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id==='p-'+p));
   if(p==='videos')vLoad(vSec);
-  if(p==='lessons'&&!LS.data)lsLoad();
+  if(p==='lessons'&&typeof LS!=='undefined'&&!LS.data&&typeof lsLoad==='function')lsLoad();
   document.getElementById('sidebar').classList.remove('open');
 }
 function nav(btn){var p=btn.dataset.panel;location.hash=p;openPanel(p);}
@@ -3536,7 +3537,6 @@ function lsave(day,lv){try{sessionStorage.setItem('lret',JSON.stringify({lv:lv,d
   if(document.getElementById('p-lessons').classList.contains('active')) lsLoad();
 })();
 var aiAbort=null;
-var LS = { lvl:'A1', day:null, data:null };
 
 function lsKindName(k){ return {dars:'Dars kuni', audio:'Audirovanie kuni', matn:"O'qish kuni", exam:'Imtihon kuni'}[k] || k; }
 function lsKindColor(k){ return {dars:'#1f54e0', audio:'#0e8a73', matn:'#b26a00', exam:'#6b4ef0'}[k] || '#8a93a8'; }

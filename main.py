@@ -5995,13 +5995,20 @@ def jur_student_exercises():
         GROUP BY level, day, exercise ORDER BY day DESC""", (uid,))
     kunlar = {}
     for r in cur.fetchall():
-        d = kunlar.setdefault(r["day"], {"day": r["day"], "level": r["level"], "items": [], "date": ""})
+        key = (r["level"], r["day"])
+        d = kunlar.setdefault(key, {"day": r["day"], "level": r["level"],
+                                    "items": [], "date": "", "_k": set()})
         k = ex_key(r["exercise"])
+        if k in d["_k"]:
+            continue
+        d["_k"].add(k)
         d["items"].append({"k": k, "nom": JUR_CARD_NAME.get(k, k)})
         if r["t"] and not d["date"]:
             d["date"] = str(r["t"])[:10]
     cur.close(); conn.close()
-    out = sorted(kunlar.values(), key=lambda x: x["day"], reverse=True)
+    out = sorted(kunlar.values(), key=lambda x: (x["day"], x["level"]), reverse=True)
+    for d in out:
+        d.pop("_k", None)
     return {"ok": True, "days": out[:40]}
 
 

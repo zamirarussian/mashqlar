@@ -1470,6 +1470,7 @@ def init_db():
         ALTER TABLE admins ADD COLUMN IF NOT EXISTS tg TEXT DEFAULT '';
         ALTER TABLE admins ADD COLUMN IF NOT EXISTS note TEXT DEFAULT '';
         ALTER TABLE users ADD COLUMN IF NOT EXISTS student_status TEXT DEFAULT 'active';
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS course_start DATE;
         CREATE TABLE IF NOT EXISTS groups (
             id SERIAL PRIMARY KEY,
             name TEXT NOT NULL,
@@ -1820,6 +1821,27 @@ def get_available_days(level):
     cur.close(); conn.close()
     return [{"day": d, "title": days[d]} for d in sorted(days)]
 
+def drip_enabled():
+    return (get_setting("drip_enabled") or "1") != "0"
+
+
+def drip_max_day(row):
+    """Foydalanuvchiga nechanchi kungacha ochilgan.
+    None -> cheklov yo'q (eski foydalanuvchilar, course_start bo'sh bo'lsa)."""
+    if not drip_enabled() or not row:
+        return None
+    cs = row.get("course_start")
+    if not cs:
+        return None
+    try:
+        if hasattr(cs, "date"):
+            cs = cs.date()
+        bugun = datetime.now(TASHKENT_TZ).date()
+        return max(1, (bugun - cs).days + 1)
+    except Exception:
+        return None
+
+
 def compute_access(row):
     if get_setting("access_enabled") == "0":
         return {"sections": list(SECTIONS), "status": "open", "days_left": None}
@@ -1870,6 +1892,9 @@ def verify_init_data(init_data):
 def set_user_access(uid, sections, mode, until):
     secs = ",".join(s for s in sections if s in SECTIONS)
     conn = get_conn(); cur = conn.cursor()
+    if mode != "none":
+        # Kunlar birinchi kundan boshlab ochilsin: dostup berilgan sana belgilanadi.
+        cur.execute("UPDATE users SET course_start=COALESCE(course_start, CURRENT_DATE) WHERE user_id=%s", (uid,))
     if mode == "permanent":
         cur.execute("UPDATE users SET allowed_sections=%s, permanent=TRUE, sub_until=NULL, trial_start=NULL, blocked=FALSE WHERE user_id=%s", (secs, uid))
     elif mode == "dated":
@@ -2244,10 +2269,14 @@ def api_content():
         user = verify_init_data(init_data)
         if user is None or not user.get("id"):
             return jsonify({"error": "auth"}), 401
-        acc = compute_access(get_user(int(user["id"])))
+        urow = get_user(int(user["id"]))
+        acc = compute_access(urow)
         sec = "b1" if str(level).upper().startswith("B1") else "a1"
         if sec not in acc["sections"]:
             return jsonify({"error": "locked"}), 403
+        lim = drip_max_day(urow)
+        if lim is not None and day > lim:
+            return jsonify({"error": "day_locked", "limit": lim}), 403
     row = get_content(level, day); audios = get_audios_for(level, day)
     mats = get_materials(level, day)
     d = dict(row) if row else {"level": level, "day": day}
@@ -2352,6 +2381,11 @@ def api_days():
             done = get_completed_days(int(user["id"]), level)
         except Exception:
             done = []
+        days = get_available_days(level)
+        lim = drip_max_day(get_user(int(user["id"])))
+        if lim is not None:
+            days = [d for d in days if d["day"] <= lim]
+        return jsonify({"days": days, "done": done, "limit": lim})
     return jsonify({"days": get_available_days(level), "done": done})
 
 def compute_weekly_winner():
@@ -2632,6 +2666,7 @@ def admin():
         "<div class='hint warn'>⚠️ AI sozlanmagan. Railway'ga ANTHROPIC_API_KEY qo'shing.</div>")
     role = session.get("role", "owner")
     access_on = (get_setting("access_enabled") != "0")
+    drip_on = drip_enabled()
     admins = get_admins() if role == "owner" else []
     rows_admins = "".join(
         "<div class='lrow2'><div style='flex:1'><b>%s</b> <span class='muted'>· %s</span></div>"
@@ -3408,6 +3443,15 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
       </div>
     </div>
     <div class="section">
+      <h2>📅 Kunlar bosqichma-bosqich ochilishi</h2>
+      <div class="hint">Yoqilgan bo'lsa — dostup bergan kuningiz o'quvchiga faqat <b>1-kun</b> ochiladi, keyin har kuni bittadan qo'shiladi.
+      O'chirilsa — hamma kun birdan ochiq bo'ladi. Avval dostup olganlar o'z holicha qoladi (ularga alohida Jurnal ichidan qo'yasiz).</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+        <div id="dripStateLbl" style="font-weight:600;"></div>
+        <button class="act" style="margin:0;width:auto;" onclick="toggleDrip()">O'zgartirish</button>
+      </div>
+    </div>
+    <div class="section">
       <h2>Kunlik avtomatik eslatma</h2>
       <div id="rm" class="msg">Saqlandi!</div>
       <label>Soat (0-23, Toshkent)</label><input type="number" id="rh" min="0" max="23" value=\"""" + rh + """\" style="max-width:120px;">
@@ -3457,11 +3501,15 @@ function openPanel(p){
 function nav(btn){var p=btn.dataset.panel;location.hash=p;openPanel(p);}
 var ROLE=\"""" + role + """\";
 var ACCESS_ON=""" + ("1" if access_on else "0") + """;
+var DRIP_ON=""" + ("1" if drip_on else "0") + """;
 (function(){var on=(ACCESS_ON==='1'||ACCESS_ON===1);
   var e=document.getElementById('accStateLbl');if(e)e.innerHTML=on?"<span style='color:#1D9E75'>✅ YOQILGAN (himoyalangan)</span>":"<span style='color:#c0504d'>⚠️ O'CHIRILGAN (test rejimi — hamma ochiq)</span>";
+  var d2=document.getElementById('dripStateLbl');
+  if(d2)d2.innerHTML=(DRIP_ON==='1'||DRIP_ON===1)?"<span style='color:#1D9E75'>✅ YOQILGAN (har kuni bitta kun)</span>":"<span style='color:#c0504d'>⚠️ O'CHIRILGAN (hamma kun birdan)</span>";
   var tb=document.getElementById('accToggleBtn');if(tb)tb.textContent=on?"O'chirish":"Yoqish";
   if(!on){var w=document.createElement('div');w.style.cssText='position:sticky;top:0;z-index:200;background:#c0392b;color:#fff;padding:11px 16px;font-size:13px;font-weight:600;text-align:center;cursor:pointer;';w.textContent="⚠️ Dostup himoyasi O'CHIRILGAN — hamma foydalanuvchiga barcha darslar ochiq. Yoqish uchun shu yerni bosing.";w.onclick=toggleAccess;document.body.insertBefore(w,document.body.firstChild);}
 })();
+function toggleDrip(){fetch('/admin/toggle-drip',{method:'POST'}).then(function(){location.reload();});}
 function toggleAccess(){fetch('/admin/toggle-access',{method:'POST'}).then(function(){location.reload();});}
 var VALID=(ROLE==='owner')?['dash','lessons','videos','users','broadcast','segments','ui','admins','settings','jurnal','chat','leaderboard']:((ROLE==='jurnal')?['jurnal']:['lessons','videos','jurnal']);
 if(ROLE!=='owner'){document.querySelectorAll('[data-owner]').forEach(function(b){b.style.display='none';});var _d=document.querySelector('[data-panel="dash"]');if(_d)_d.style.display='none';}
@@ -4119,6 +4167,17 @@ function jrStudRender(j,groups,curs){var s=j.student,p=jrPct(s);
    +"<label style='margin-top:10px;display:block'>Sababi</label><input id='js_reason' placeholder='masalan: ertalab ishga chiqdi'>"
    +"<button class='act' style='margin-top:10px' onclick='jrStatusSave()'>O'zgarishni saqlash</button></div>";
 
+  h+="<div class='section' style='margin-bottom:12px'><div style='font-weight:800;font-size:15px;margin-bottom:4px'>Kunlar ochilishi</div>"
+   +"<div class='hint' style='margin-bottom:9px'>Dostup berilganda faqat 1-kun ochiladi, keyin har kuni bittadan qo\u2018shiladi.</div>"
+   +"<div class='jr-sum' style='margin-bottom:10px'>"
+   +(s.course_start
+      ? ("<b>"+(s.open_day||1)+"-kungacha ochiq</b> <span class='muted'>\u00b7 boshlangan "+jrEsc(s.course_start)+"</span>")
+      : "<b>Hamma kun ochiq</b> <span class='muted'>\u00b7 kunlik ochilish yoqilmagan</span>")
+   +"</div>"
+   +"<div style='display:flex;gap:8px;flex-wrap:wrap'>"
+   +"<button class='jb' onclick='jrCourse(&quot;restart&quot;)'>1-kundan boshlash</button>"
+   +"<button class='jb' onclick='jrCourse(&quot;all&quot;)'>Hamma kunni ochish</button></div></div>";
+
   h+="<div class='section' style='margin-bottom:12px'><div style='font-weight:800;font-size:15px;margin-bottom:8px'>To'lovlar</div>";
   if(!(j.payments||[]).length)h+="<div class='muted' style='font-size:13px;margin-bottom:8px'>Hali to'lov yozilmagan</div>";
   (j.payments||[]).forEach(function(p2){
@@ -4155,6 +4214,13 @@ function jrStatusSave(){
     group_id:parseInt(document.getElementById('js_group').value,10)||0,
     teacher:document.getElementById('js_teacher').value,
     reason:document.getElementById('js_reason').value},function(j){if(j&&j.ok)jrStud(JR.uid);else alert('Xato');});}
+function jrCourse(rej){
+  var m=(rej==='restart')?'Kunlar 1-kundan boshlab ochila boshlaydimi? Bugun faqat 1-kun ochiq bo\u2018ladi.'
+                         :'Hamma kun birdan ochilsinmi?';
+  if(!confirm(m))return;
+  jrPost('/admin/jur-status-save',{uid:JR.uid,course:rej,
+    reason:(document.getElementById('js_reason')||{}).value||''},function(j){
+    if(j&&j.ok)jrStud(JR.uid);else alert('Xato');});}
 function jrPayMark(id){jrPost('/admin/jur-payment-save',{uid:JR.uid,id:id,status:'paid'},function(){jrStud(JR.uid);});}
 function jrPayAdd(st){jrPost('/admin/jur-payment-save',{uid:JR.uid,status:st,
   due:document.getElementById('jp_due').value,amount:document.getElementById('jp_amount').value},function(){jrStud(JR.uid);});}
@@ -5085,6 +5151,14 @@ def admin_toggle_access():
     set_setting("access_enabled", cur)
     return {"ok": True, "access_enabled": cur}
 
+@flask_app.route("/admin/toggle-drip", methods=["POST"])
+@require_admin
+def admin_toggle_drip():
+    check_owner()
+    cur = "0" if drip_enabled() else "1"
+    set_setting("drip_enabled", cur)
+    return {"ok": True, "drip_enabled": cur}
+
 @flask_app.route("/admin/video-add", methods=["POST"])
 @require_admin
 def admin_video_add():
@@ -5829,7 +5903,11 @@ def jur_student():
         yoz.append({"level": x["level"], "day": x["day"], "title": x["task_title"] or "",
                     "score": aj.get("score") if isinstance(aj, dict) else None,
                     "note": x["teacher_note"] or "", "date": _jd(x["created_at"])})
+    cur.execute("SELECT course_start FROM users WHERE user_id=%s", (uid,))
+    cs = (cur.fetchone() or {}).get("course_start")
     cur.close(); conn.close()
+    s["course_start"] = _jd(cs)
+    s["open_day"] = drip_max_day({"course_start": cs})
     return {"ok": True, "student": s, "lessons": dars, "payments": pay,
             "history": tar, "written": yoz}
 
@@ -5877,6 +5955,17 @@ def jur_status_save():
                         cur.execute("UPDATE users SET teacher_username=%s, curator_name=%s WHERE user_id=%s",
                                     (g["curator"], g["curator"], uid))
             jur_log(cur, uid, "group", (prev["name"] if prev else ""), yangi, reason)
+    if "course" in d:
+        rej = (d.get("course") or "").strip()
+        if rej == "restart":
+            cur.execute("UPDATE users SET course_start=CURRENT_DATE WHERE user_id=%s", (uid,))
+            jur_log(cur, uid, "kunlar", "", "1-kundan boshlandi", reason)
+        elif rej == "all":
+            cur.execute("UPDATE users SET course_start=NULL WHERE user_id=%s", (uid,))
+            jur_log(cur, uid, "kunlar", "", "hammasi ochildi", reason)
+        elif rej == "date" and d.get("date"):
+            cur.execute("UPDATE users SET course_start=%s WHERE user_id=%s", (d.get("date"), uid))
+            jur_log(cur, uid, "kunlar", "", "boshlanish: " + str(d.get("date")), reason)
     conn.commit(); cur.close(); conn.close()
     return {"ok": True}
 

@@ -3354,6 +3354,7 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
       <button class="jr-tab" data-jt="groups" onclick="jrTab('groups')">Guruhlar</button>
       <button class="jr-tab" data-jt="cal" onclick="jrTab('cal')">Kalendar</button>
       <button class="jr-tab" data-jt="res" onclick="jrTab('res')">Ilovadagi natijalar</button>
+      <button class="jr-tab" data-jt="map" onclick="jrTab('map')">Mashqlar xaritasi</button>
       <button class="jr-tab" data-jt="att" onclick="jrTab('att')">Davomat</button>
       <button class="jr-tab" data-jt="pay" onclick="jrTab('pay')">To'lov va holat</button>
     </div>
@@ -3814,7 +3815,7 @@ function jrTab(t){JR.tab=t;JR.gid=null;JR.uid=null;JR.form=null;
   document.querySelectorAll('.jr-tab').forEach(function(b){b.classList.toggle('on',b.dataset.jt===t);});
   jrLoad();
   if(t==='kur')jrKur();else if(t==='over')jrOver();else if(t==='groups')jrGroups();else if(t==='cal')jrCal();
-  else if(t==='res')jrRes();else if(t==='att')jrAtt();else jrPay();}
+  else if(t==='res')jrRes();else if(t==='map')jrMap();else if(t==='att')jrAtt();else jrPay();}
 function loadJurnal(){jrTab(JR.tab||(ROLE==='owner'?'kur':'over'));}
 function jrBack(){jrTab(JR.tab);}
 
@@ -4091,6 +4092,62 @@ function jrRes(){jrGet('/admin/jur-results',function(j){
      +"<td class='c' style='font-weight:700'>"+(x.yozma===null?'—':x.yozma)+"</td>"
      +"<td class='muted' style='font-size:12px'>"+jrEsc(x.last_seen||'—')+"</td></tr>";});
   jrWrap(h+"</tbody></table></div><div class='hint' style='margin-top:10px'>Bu jadval ilovadan avtomatik olinadi — ustoz hech narsa kiritmaydi.</div>");});}
+
+/* ---------- Mashqlar xaritasi ---------- */
+var JR_MAPDAY=0, JR_MAPNOM={};
+function jrMapBack(){jrTab('map');}
+function jrMap(d){if(d!==undefined)JR_MAPDAY=d;jrLoad();
+  jrGet('/admin/jur-exercises?day='+(JR_MAPDAY||''),function(j){
+  JR_MAPDAY=j.day;
+  var h="<div style='display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:12px'>"
+   +"<div style='flex:1;min-width:0'><b style='font-size:17px'>"+j.day+"-kun</b> <span class='muted'>\u00b7 "+jrEsc(j.kind_name)+"</span></div>"
+   +"<button class='jb' onclick='jrMap("+Math.max(1,j.day-1)+")'>\u2039 oldingi kun</button>"
+   +"<button class='jb' onclick='jrMap(0)'>Joriy kun</button>"
+   +"<button class='jb' onclick='jrMap("+(j.day+1)+")'>keyingi kun \u203a</button></div>";
+  h+="<div style='display:flex;flex-wrap:wrap;gap:16px;margin-bottom:12px;font-size:11.5px' class='muted'>"
+   +"<span><span class='jr-cell done'>\u2713</span> Bajardi</span>"
+   +"<span><span class='jr-cell'></span> Ochmadi</span>"
+   +"<span><span class='jr-cell' style='opacity:.45'>\u2013</span> Bu kunga yetmagan</span></div>";
+  h+="<div class='jr-tw'><table class='jr-t'><thead><tr><th>O'quvchi</th>";
+  (j.cards||[]).forEach(function(c){h+="<th class='c'>"+jrEsc(c.nom)+"</th>";});
+  h+="<th class='c'>Jami</th><th></th></tr></thead><tbody>";
+  (j.rows||[]).forEach(function(r){
+    JR_MAPNOM[r.uid]=r.nom;
+    h+="<tr><td><b>"+jrEsc(r.nom)+"</b><div class='muted' style='font-size:11px'>"
+     +jrEsc(r.guruh||'individual')+" \u00b7 ilovada "+(r.app_day||0)+"-kun</div></td>";
+    r.items.forEach(function(x){
+      var cl=x.holat==='ok'?'done':'';var tx=x.holat==='ok'?'\u2713':(x.holat==='yetmagan'?'\u2013':'');
+      var op=x.holat==='yetmagan'?";opacity:.45":"";
+      h+="<td class='c'><span class='jr-cell "+cl+"' style='width:30px"+op+"'>"+tx+"</span></td>";});
+    var p=r.jami?Math.round(r.done*100/r.jami):0;
+    h+="<td class='c' style='font-weight:700;color:"+jrPc(p)+"'>"+r.done+" / "+r.jami+"</td>"
+     +"<td class='r'><button class='jb' onclick='jrStudMap("+r.uid+")'>Tarix</button></td></tr>";});
+  h+="</tbody></table></div>";
+  if((j.stats||[]).length){
+    h+="<div class='section' style='margin-top:12px'><div style='font-weight:800;font-size:15px;margin-bottom:8px'>Shu kunda mashqlar bo'yicha</div>";
+    j.stats.forEach(function(s){
+      h+="<div class='jr-row'><div style='flex:1;min-width:0;font-size:13px;font-weight:650'>"+jrEsc(s.nom)+"</div>"
+       +"<span class='muted' style='font-size:12px'>"+s.ok+" / "+s.bor+"</span>"
+       +jrBar(s.foiz,jrPc(s.foiz))+"<span style='font-weight:700;color:"+jrPc(s.foiz)+";width:44px;text-align:right'>"+s.foiz+"%</span></div>";});
+    h+="</div>";}
+  h+="<div class='hint' style='margin-top:10px'>Ma'lumot ilovadan avtomatik keladi \u2014 o'quvchi mashqni tugatganda yoziladi. "
+   +"Ustoz hech narsa belgilamaydi.</div>";
+  jrWrap(h);});}
+function jrStudMap(uid){var nom=JR_MAPNOM[uid]||('ID '+uid);jrLoad();
+  jrGet('/admin/jur-student-exercises?uid='+uid,function(j){
+  var h="<button class='backbtn' onclick='jrMapBack()'>\u2190 Mashqlar xaritasi</button>"
+   +"<h2 style='margin:10px 0 14px'>"+jrEsc(nom)+" \u00b7 bajargan mashqlari</h2>";
+  if(!(j.days||[]).length)h+="<div class='hint'>Hali mashq bajarilmagan.</div>";
+  h+="<div class='section'>";
+  (j.days||[]).forEach(function(d){
+    h+="<div class='jr-row' style='align-items:flex-start'>"
+     +"<div style='width:92px;flex:0 0 92px'><b>"+d.day+"-kun</b>"
+     +"<div class='muted' style='font-size:11px'>"+(d.level==='B1'?'B1\u2013B2':'A1\u2013A2')+(d.date?(' \u00b7 '+jrEsc(d.date)):'')+"</div></div>"
+     +"<div style='flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px'>";
+    (d.items||[]).forEach(function(x){h+=jrChip('\u2713 '+x.nom,'#e3f8ee','#0e8a73');});
+    h+="</div></div>";});
+  h+="</div>";
+  jrWrap(h);});}
 
 /* ---------- 5. Davomat ---------- */
 function jrAtt(m){if(m!==undefined)JR.month=m;jrLoad();
@@ -5848,6 +5905,97 @@ def jur_calendar():
                       "today": (dd == today), "items": items})
     return {"ok": True, "week_start": str(mon), "week_end": str(sun), "offset": off,
             "schedule": jadval, "week": hafta, "fakt": fakt}
+
+
+JUR_KIND_CARDS = {
+    "dars":  ["lugat", "formula", "grammar", "yuqori", "gapiruv"],
+    "audio": ["audio", "tasks", "takror", "yuqori", "gapiruv"],
+    "matn":  ["reading", "takror", "yuqori", "gapiruv", "tasks"],
+    "exam":  ["imtihon"],
+    "old":   ["lugat", "formula", "grammar", "audio", "reading", "gapiruv", "tasks"],
+}
+JUR_CARD_NAME = {
+    "lugat": "Lug'at", "formula": "Nutq formulalari", "grammar": "Grammatika",
+    "audio": "Audio", "reading": "O'qish", "gapiruv": "Gapirish",
+    "tasks": "\u041f\u0438\u0441\u044c\u043c\u043e", "takror": "Takror",
+    "yuqori": "Yuqoriroq daraja", "imtihon": "Imtihon", "writing": "\u041f\u0438\u0441\u044c\u043c\u043e",
+}
+
+
+@flask_app.route("/admin/jur-exercises")
+def jur_exercises():
+    """Mashqlar xaritasi: tanlangan kunda kim qaysi mashqni bajargan."""
+    jur_check()
+    try:
+        day = int(request.args.get("day") or 0)
+    except Exception:
+        day = 0
+    studs = jur_fetch_students()
+    if not day:
+        kunlar = [s["app_day"] for s in studs if s["app_day"]]
+        day = max(set(kunlar), key=kunlar.count) if kunlar else 1
+    uids = [s["uid"] for s in studs] or [-1]
+    conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("""SELECT user_id, level, exercise FROM exercise_completions
+        WHERE day=%s AND user_id = ANY(%s)""", (day, uids))
+    done = {}
+    for r in cur.fetchall():
+        done.setdefault(r["user_id"], set()).add(r["exercise"])
+    cur.execute("""SELECT user_id, level FROM user_completions WHERE day=%s AND user_id = ANY(%s)""",
+                (day, uids))
+    tugagan = set(r["user_id"] for r in cur.fetchall())
+    cur.close(); conn.close()
+
+    kind = day_kind(day)
+    kartalar = JUR_KIND_CARDS.get(kind, JUR_KIND_CARDS["dars"])
+    qatorlar = []
+    for s in studs:
+        d = done.get(s["uid"], set())
+        yetdi = (s["app_day"] or 0) >= day
+        items = []
+        for k in kartalar:
+            if not yetdi and not d:
+                items.append({"k": k, "holat": "yetmagan"})
+            else:
+                items.append({"k": k, "holat": ("ok" if k in d else "yoq")})
+        n = sum(1 for x in items if x["holat"] == "ok")
+        qatorlar.append({"uid": s["uid"], "nom": s["name"], "guruh": s["group"],
+                         "kurator": s["teacher"], "app_day": s["app_day"],
+                         "items": items, "done": n, "jami": len(kartalar),
+                         "full": s["uid"] in tugagan})
+    stat = []
+    for i, k in enumerate(kartalar):
+        bor = [r for r in qatorlar if r["items"][i]["holat"] != "yetmagan"]
+        ok = sum(1 for r in bor if r["items"][i]["holat"] == "ok")
+        stat.append({"k": k, "nom": JUR_CARD_NAME.get(k, k),
+                     "foiz": (round(ok * 100.0 / len(bor)) if bor else 0),
+                     "ok": ok, "bor": len(bor)})
+    kun_nomi = {"dars": "Dars kuni", "audio": "Audio kuni", "matn": "O'qish kuni",
+                "exam": "Imtihon kuni"}.get(kind, "Kun")
+    return {"ok": True, "day": day, "kind": kind, "kind_name": kun_nomi,
+            "cards": [{"k": k, "nom": JUR_CARD_NAME.get(k, k)} for k in kartalar],
+            "rows": qatorlar, "stats": stat}
+
+
+@flask_app.route("/admin/jur-student-exercises")
+def jur_student_exercises():
+    """Bitta o'quvchining hamma kunlari bo'yicha bajargan mashqlari."""
+    jur_check()
+    uid = int(request.args.get("uid") or 0)
+    jur_guard_user(uid)
+    conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("""SELECT level, day, exercise, MAX(done_at) AS t
+        FROM exercise_completions WHERE user_id=%s
+        GROUP BY level, day, exercise ORDER BY day DESC""", (uid,))
+    kunlar = {}
+    for r in cur.fetchall():
+        d = kunlar.setdefault(r["day"], {"day": r["day"], "level": r["level"], "items": [], "date": ""})
+        d["items"].append({"k": r["exercise"], "nom": JUR_CARD_NAME.get(r["exercise"], r["exercise"])})
+        if r["t"] and not d["date"]:
+            d["date"] = str(r["t"])[:10]
+    cur.close(); conn.close()
+    out = sorted(kunlar.values(), key=lambda x: x["day"], reverse=True)
+    return {"ok": True, "days": out[:40]}
 
 
 @flask_app.route("/admin/jur-results")

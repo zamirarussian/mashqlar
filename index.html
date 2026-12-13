@@ -296,6 +296,16 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
 /* MASHQ DETAIL */
 #se-detail{background:#eef3fd;}
 .ex-detail-scroll{overflow-y:auto;flex:1;padding:0 20px 40px;}
+.nx-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;z-index:9999;background:#141413;color:#fff;
+  padding:13px 18px;border-radius:14px;font-size:13.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);
+  opacity:0;transition:opacity .22s;pointer-events:none;max-width:86%;text-align:center;}
+.nx-toast.on{opacity:1;}
+.qoldi-bar{background:#fff6e5;border:1px solid #f3dfb4;border-radius:14px;padding:12px 14px;margin:0 0 12px;}
+.qoldi-bar b{color:#8a5a00;font-size:13.5px;}
+.qoldi-bar div{font-size:12px;color:#9a6b1a;margin-top:3px;line-height:1.5;}
+.qoldi-done{background:#e9f8f1;border-color:#c6ead9;}
+.qoldi-done b{color:#0e8a73;}
+.qoldi-done div{color:#17906f;}
 .ex-done-btn{width:100%;padding:16px;border-radius:14px;border:none;background:#1f54e0;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;margin-top:16px;}
 .ex-done-btn.done-state{background:#d8f2e8;color:#15347e;}
 
@@ -616,6 +626,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
       <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
       <span class="prog-pct" id="prog-pct">0%</span>
     </div>
+    <div id="qoldi-slot"></div>
     <div class="mashq-card" id="mc-talaffuz" onclick="openTalaffuz()" style="display:none;">
       <div class="mashq-icon-big" style="background:#fff1e0;">🔊</div>
       <div style="flex:1;"><div class="mashq-name">Talaffuz</div><div class="mashq-desc" id="lbl-talaffuz">Tovushlar va juft so'zlar</div></div>
@@ -960,7 +971,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
       <div style="flex:1;"><div class="mashq-name">AI bilan gaplashish</div><div class="mashq-desc">Suhbatdosh bot — ruscha suhbat</div></div>
       <div class="status-arrow">›</div>
     </div>
-    <button class="ex-done-btn" onclick="markGapiruvDone()">Gapirishni yakunladim ✓</button>
+    <button class="ex-done-btn" id="nx-gap1" onclick="markGapiruvDone()">Gapirishni yakunladim ✓</button>
   </div>
 </div>
 
@@ -976,7 +987,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
       🔁 Kartochkani bosing — tarjimasi va misol chiqadi. Urok so'zlarini 1, 3, 7 va 14 kundan keyin qayta takrorlang.
     </div>
     <div id="tk-body"></div>
-    <button class="ex-done-btn" onclick="markTakrorDone()">Takrorladim ✓</button>
+    <button class="ex-done-btn" id="nx-tak" onclick="markTakrorDone()">Takrorladim ✓</button>
   </div>
 </div>
 
@@ -991,7 +1002,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
       🎤 Har bir savolga ruscha javob bering. Audio yozib yuboring — kamida 2-3 gap.
     </div>
     <div id="savollar-list"></div>
-    <button class="ex-done-btn" onclick="markGapiruvDone()">Bajardim ✓</button>
+    <button class="ex-done-btn" id="nx-gap2" onclick="markGapiruvDone()">Bajardim ✓</button>
   </div>
 </div>
 
@@ -1536,6 +1547,70 @@ function updateMenuCards(){
   });
 }
 
+var CARD_KEY={'mc-lugat':'lugat','mc-formula':'formula','mc-audio':'audio','mc-yuqori':'yuqori',
+  'mc-gapiruv':'gapiruv','mc-grammar':'grammar','mc-reading':'reading','mc-takror':'takror','mc-tasks':'tasks'};
+var CARD_NAME={'mc-lugat':"Lug'at",'mc-formula':'Nutq formulalari','mc-audio':'Audio mashq',
+  'mc-yuqori':'Yuqoriroq daraja','mc-gapiruv':'Gapirish','mc-grammar':'Grammatika',
+  'mc-reading':"O'qish mashqi",'mc-takror':'Takror','mc-tasks':'\u041f\u0438\u0441\u044c\u043c\u043e','mc-imtihon':'Imtihon'};
+function cardOpen(id){
+  try{
+    if(id==='mc-lugat')return openLugatToplam();
+    if(id==='mc-formula')return openFormulaMenu();
+    if(id==='mc-audio')return openAudioMenu();
+    if(id==='mc-yuqori')return openYuqori();
+    if(id==='mc-gapiruv')return openGapiruvMenu();
+    if(id==='mc-grammar')return openExercise('grammar');
+    if(id==='mc-reading')return openReading();
+    if(id==='mc-takror')return openTakror();
+    if(id==='mc-tasks')return openUrokTasks();
+    if(id==='mc-imtihon')return openExam();
+  }catch(e){}
+  show('se-menu');
+}
+function cardIsDone(id){
+  var el=document.getElementById(id);
+  if(el&&el.classList.contains('done-card'))return true;
+  var k=CARD_KEY[id];return !!(k&&doneExercises[k]);
+}
+function orderedCards(){
+  var d=window.curDay||1;
+  var ids=(newStruct(d)?(KIND_ORDER[dayKind(d)]||[]):(KIND_ORDER.old||[]));
+  return ids.filter(function(id){var el=document.getElementById(id);return el&&el.style.display!=='none';});
+}
+function remainingCards(){return orderedCards().filter(function(id){return !cardIsDone(id);});}
+function nextCardAfter(id){
+  var all=orderedCards();var i=all.indexOf(id);var k;
+  for(k=i+1;k<all.length;k++){if(!cardIsDone(all[k]))return all[k];}
+  for(k=0;k<all.length;k++){if(all[k]!==id&&!cardIsDone(all[k]))return all[k];}
+  return null;
+}
+function nxToast(msg){
+  var el=document.getElementById('nx-toast');
+  if(!el){el=document.createElement('div');el.id='nx-toast';el.className='nx-toast';document.body.appendChild(el);}
+  el.textContent=msg;el.classList.add('on');
+  clearTimeout(window._nxT);window._nxT=setTimeout(function(){el.classList.remove('on');},2200);
+}
+function goNext(cardId){
+  var nx=nextCardAfter(cardId);
+  if(nx){
+    nxToast('\u2713 Bajarildi \u00b7 keyingisi: '+(CARD_NAME[nx]||'mashq'));
+    setTimeout(function(){cardOpen(nx);},700);
+  }else{
+    nxToast('\u2713 Bugungi hamma mashq bajarildi!');
+    show('se-menu');
+  }
+}
+function doneAndNext(cardId){
+  var k=CARD_KEY[cardId];
+  if(k)doneExercises[k]=true;
+  try{updateMenuCards();}catch(e){}
+  try{updateProgress();}catch(e){}
+  goNext(cardId);
+}
+function nextLabel(cardId){
+  var nx=nextCardAfter(cardId);
+  return nx?('Bajardim \u2713 \u00b7 keyingisi: '+(CARD_NAME[nx]||'mashq')+' \u2192'):'Bajardim \u2713';
+}
 function updateProgress(){
   var items=[['mc-lugat',document.getElementById('mc-lugat').classList.contains('done-card')],
     ['mc-formula',doneExercises.formula],['mc-audio',doneExercises.audio],
@@ -1560,6 +1635,29 @@ function updateProgress(){
     }
   }
   if(done>0)saveDoneState();
+  try{renderQoldi(total,done);}catch(e){}
+  try{syncNextLabels();}catch(e){}
+}
+function renderQoldi(total,done){
+  var el=document.getElementById('qoldi-slot');if(!el)return;
+  var qol=remainingCards();
+  if(!total||!qol.length){
+    el.innerHTML=total?("<div class='qoldi-bar qoldi-done'><b>\u2713 Bugungi hamma mashq bajarildi</b>"
+      +"<div>Ertaga keyingi kun ochiladi.</div></div>"):'';
+    return;
+  }
+  var nomlar=qol.map(function(id){return CARD_NAME[id]||'mashq';}).join(', ');
+  el.innerHTML="<div class='qoldi-bar'><b>"+qol.length+" ta mashqingiz tugatilmadi</b>"
+    +"<div>Qolgani: "+nomlar+"</div>"
+    +"<button class='ex-done-btn' style='margin-top:9px;padding:12px;background:#f0a922;' onclick=\"cardOpen('"+qol[0]+"')\">"
+    +(CARD_NAME[qol[0]]||'Mashq')+" ni bajarish \u2192</button></div>";
+}
+function syncNextLabels(){
+  [['nx-gap1','mc-gapiruv'],['nx-gap2','mc-gapiruv'],['nx-tak','mc-takror'],
+   ['ex-done-btn','mc-'+(window.curExercise||'grammar')]].forEach(function(x){
+    var b=document.getElementById(x[0]);
+    if(b&&!b.classList.contains('done-state'))b.textContent=nextLabel(x[1]);
+  });
 }
 function doneKey(){return 'done_'+curLevel+'_'+(window.curDay||1);}
 function saveDoneState(){
@@ -2267,12 +2365,12 @@ function renderTakror(data,base){
   body.innerHTML=h;
 }
 function markTakrorDone(){
-  doneExercises.takror=true;
+  doneExercises.takror=true;window._takrorNext=1;
   var ms=document.getElementById('ms-takror'),mc=document.getElementById('mc-takror');
   if(ms)ms.innerHTML="<div class='status-done'>✓</div>";
   if(mc)mc.classList.add('done-card');
   try{updateProgress();}catch(e){}
-  show('se-menu');
+  goNext('mc-takror');
 }
 function toggleSavAns(i){
   var a=document.getElementById('sava-'+i),b=document.getElementById('savb-'+i);
@@ -2459,7 +2557,7 @@ function reAns(chosen,btn){
   document.getElementById('re-next-wrap').innerHTML="<button class='ex-done-btn' onclick='reNext()' style='margin-top:16px;'>"+(last?'Natijani ko\u2018rish →':'Keyingisi →')+"</button>";
 }
 function reNext(){RE_i++;showREQ();}
-function markReadingDone(){doneExercises.reading=true;updateMenuCards();updateProgress();show('se-menu');}
+function markReadingDone(){doneExercises.reading=true;updateMenuCards();updateProgress();goNext('mc-reading');}
 function openFormulaMatn(){
   var c=document.getElementById('formula-matn-content');
   if(DAY_CONTENT&&DAY_CONTENT.reading_texts&&DAY_CONTENT.reading_texts.length){
@@ -2544,7 +2642,7 @@ function renderFormulaList(){}
 function markFormulaListDone(){
   doneExercises.formula=true;
   updateMenuCards();updateProgress();
-  show('s-formula-menu');
+  goNext('mc-formula');
 }
 
 // FORMULA MASHQ
@@ -2559,7 +2657,7 @@ function showFmQ(){
   var activeF=getActiveFormulas();
   if(fmIdx>=activeF.length){
     doneExercises.formula=true;updateMenuCards();updateProgress();
-    show('s-formula-menu');return;
+    goNext('mc-formula');return;
   }
   var f=activeF[fmIdx];
   fmAnswered=false;
@@ -2664,7 +2762,7 @@ function nextAtQ(){
   atIdx++;
   if(atIdx>=AT_QUESTIONS.length){
     doneExercises.audio=true;updateMenuCards();updateProgress();
-    openAudioMenu();
+    goNext('mc-audio');
   } else {
     showAtQ();
   }
@@ -2787,12 +2885,12 @@ function markExDone(){
   btn.classList.add('done-state');btn.textContent='✓ Bajarildi!';
   doneExercises[curExercise]=true;
   updateMenuCards();updateProgress();
-  setTimeout(function(){show('se-menu');},500);
+  goNext('mc-'+(curExercise==='gapiruv'?'gapiruv':curExercise));
 }
 function markGapiruvDone(){
   doneExercises.gapiruv=true;
   updateMenuCards();updateProgress();
-  show('s-gapiruv-menu');
+  goNext('mc-gapiruv');
 }
 
 // === HAQIQIY AUDIO (bazadan) ===

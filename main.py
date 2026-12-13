@@ -2394,7 +2394,7 @@ def api_my_exercises():
     for r in rows:
         k = (r["level"], r["day"])
         d = kunlar.setdefault(k, {"level": r["level"], "day": r["day"], "items": [], "date": ""})
-        d["items"].append(r["exercise"])
+        d["items"].append(ex_key(r["exercise"]))
         if r["t"] and not d["date"]:
             d["date"] = str(r["t"])[:10]
     out = sorted(kunlar.values(), key=lambda x: (x["day"]), reverse=True)
@@ -5907,6 +5907,12 @@ def jur_calendar():
             "schedule": jadval, "week": hafta, "fakt": fakt}
 
 
+def ex_key(e):
+    """exercise_completions'da kalitlar 'mc-lugat' ko'rinishida saqlanadi."""
+    e = str(e or "").strip()
+    return e[3:] if e.startswith("mc-") else e
+
+
 JUR_KIND_CARDS = {
     "dars":  ["lugat", "formula", "grammar", "yuqori", "gapiruv"],
     "audio": ["audio", "tasks", "takror", "yuqori", "gapiruv"],
@@ -5933,14 +5939,14 @@ def jur_exercises():
     studs = jur_fetch_students()
     if not day:
         kunlar = [s["app_day"] for s in studs if s["app_day"]]
-        day = max(set(kunlar), key=kunlar.count) if kunlar else 1
+        day = (sorted(set(kunlar), key=lambda x: (-kunlar.count(x), x))[0] if kunlar else 1)
     uids = [s["uid"] for s in studs] or [-1]
     conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
     cur.execute("""SELECT user_id, level, exercise FROM exercise_completions
         WHERE day=%s AND user_id = ANY(%s)""", (day, uids))
     done = {}
     for r in cur.fetchall():
-        done.setdefault(r["user_id"], set()).add(r["exercise"])
+        done.setdefault(r["user_id"], set()).add(ex_key(r["exercise"]))
     cur.execute("""SELECT user_id, level FROM user_completions WHERE day=%s AND user_id = ANY(%s)""",
                 (day, uids))
     tugagan = set(r["user_id"] for r in cur.fetchall())
@@ -5990,7 +5996,8 @@ def jur_student_exercises():
     kunlar = {}
     for r in cur.fetchall():
         d = kunlar.setdefault(r["day"], {"day": r["day"], "level": r["level"], "items": [], "date": ""})
-        d["items"].append({"k": r["exercise"], "nom": JUR_CARD_NAME.get(r["exercise"], r["exercise"])})
+        k = ex_key(r["exercise"])
+        d["items"].append({"k": k, "nom": JUR_CARD_NAME.get(k, k)})
         if r["t"] and not d["date"]:
             d["date"] = str(r["t"])[:10]
     cur.close(); conn.close()

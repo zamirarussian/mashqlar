@@ -1825,6 +1825,11 @@ def drip_enabled():
     return (get_setting("drip_enabled") or "1") != "0"
 
 
+def drip_mode():
+    """week -> har hafta 7 kun; day -> har kuni 1 kun."""
+    return (get_setting("drip_mode") or "week").strip() or "week"
+
+
 def drip_max_day(row):
     """Foydalanuvchiga nechanchi kungacha ochilgan.
     None -> cheklov yo'q (eski foydalanuvchilar, course_start bo'sh bo'lsa)."""
@@ -1837,7 +1842,12 @@ def drip_max_day(row):
         if hasattr(cs, "date"):
             cs = cs.date()
         bugun = datetime.now(TASHKENT_TZ).date()
-        return max(1, (bugun - cs).days + 1)
+        otgan = (bugun - cs).days
+        if otgan < 0:
+            otgan = 0
+        if drip_mode() == "day":
+            return otgan + 1
+        return (otgan // 7 + 1) * 7
     except Exception:
         return None
 
@@ -2365,6 +2375,36 @@ def api_exercise_done():
         print("exercise-done:", e)
     return jsonify({"ok": True})
 
+@flask_app.route("/api/my-exercises")
+def api_my_exercises():
+    """O'quvchining o'zi uchun: qaysi kunda qaysi mashqni bajargan."""
+    user = verify_init_data(request.headers.get("X-Telegram-Init-Data", ""))
+    if user is None or not user.get("id"):
+        return jsonify({"error": "auth"}), 401
+    uid = int(user["id"])
+    conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("""SELECT level, day, exercise, MAX(done_at) AS t
+        FROM exercise_completions WHERE user_id=%s
+        GROUP BY level, day, exercise ORDER BY day DESC""", (uid,))
+    rows = cur.fetchall()
+    cur.execute("""SELECT level, day FROM user_completions WHERE user_id=%s""", (uid,))
+    tugagan = set((r["level"], r["day"]) for r in cur.fetchall())
+    cur.close(); conn.close()
+    kunlar = {}
+    for r in rows:
+        k = (r["level"], r["day"])
+        d = kunlar.setdefault(k, {"level": r["level"], "day": r["day"], "items": [], "date": ""})
+        d["items"].append(r["exercise"])
+        if r["t"] and not d["date"]:
+            d["date"] = str(r["t"])[:10]
+    out = sorted(kunlar.values(), key=lambda x: (x["day"]), reverse=True)
+    for d in out:
+        d["full"] = ((d["level"], d["day"]) in tugagan)
+    return jsonify({"ok": True, "days": out[:40],
+                    "total": sum(len(d["items"]) for d in out),
+                    "full_days": len(tugagan)})
+
+
 @flask_app.route("/api/days")
 def api_days():
     level = request.args.get("level", "A1")
@@ -2667,6 +2707,7 @@ def admin():
     role = session.get("role", "owner")
     access_on = (get_setting("access_enabled") != "0")
     drip_on = drip_enabled()
+    drip_md = drip_mode()
     admins = get_admins() if role == "owner" else []
     rows_admins = "".join(
         "<div class='lrow2'><div style='flex:1'><b>%s</b> <span class='muted'>· %s</span></div>"
@@ -3444,11 +3485,15 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
     </div>
     <div class="section">
       <h2>📅 Kunlar bosqichma-bosqich ochilishi</h2>
-      <div class="hint">Yoqilgan bo'lsa — dostup bergan kuningiz o'quvchiga faqat <b>1-kun</b> ochiladi, keyin har kuni bittadan qo'shiladi.
+      <div class="hint">Yoqilgan bo'lsa — dostup bergan kuningizdan boshlab kunlar bosqichma-bosqich ochiladi.
       O'chirilsa — hamma kun birdan ochiq bo'ladi. Avval dostup olganlar o'z holicha qoladi (ularga alohida Jurnal ichidan qo'yasiz).</div>
-      <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap;">
         <div id="dripStateLbl" style="font-weight:600;"></div>
-        <button class="act" style="margin:0;width:auto;" onclick="toggleDrip()">O'zgartirish</button>
+        <button class="act" style="margin:0;width:auto;" onclick="toggleDrip()">Yoqish / o'chirish</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap;">
+        <div id="dripModeLbl" style="font-weight:600;"></div>
+        <button class="act" style="margin:0;width:auto;background:#5a6378;" onclick="toggleDripMode()">Rejimni almashtirish</button>
       </div>
     </div>
     <div class="section">
@@ -3502,14 +3547,18 @@ function nav(btn){var p=btn.dataset.panel;location.hash=p;openPanel(p);}
 var ROLE=\"""" + role + """\";
 var ACCESS_ON=""" + ("1" if access_on else "0") + """;
 var DRIP_ON=""" + ("1" if drip_on else "0") + """;
+var DRIP_MODE=""" + ("'" + drip_md + "'") + """;
 (function(){var on=(ACCESS_ON==='1'||ACCESS_ON===1);
   var e=document.getElementById('accStateLbl');if(e)e.innerHTML=on?"<span style='color:#1D9E75'>✅ YOQILGAN (himoyalangan)</span>":"<span style='color:#c0504d'>⚠️ O'CHIRILGAN (test rejimi — hamma ochiq)</span>";
   var d2=document.getElementById('dripStateLbl');
-  if(d2)d2.innerHTML=(DRIP_ON==='1'||DRIP_ON===1)?"<span style='color:#1D9E75'>✅ YOQILGAN (har kuni bitta kun)</span>":"<span style='color:#c0504d'>⚠️ O'CHIRILGAN (hamma kun birdan)</span>";
+  if(d2)d2.innerHTML=(DRIP_ON==='1'||DRIP_ON===1)?"<span style='color:#1D9E75'>✅ YOQILGAN</span>":"<span style='color:#c0504d'>⚠️ O'CHIRILGAN (hamma kun birdan)</span>";
+  var d3=document.getElementById('dripModeLbl');
+  if(d3)d3.innerHTML=(DRIP_MODE==='day')?"Rejim: <b>har kuni 1 ta kun</b>":"Rejim: <b>har hafta 7 ta kun</b> (dostup berilganda 1–7-kun ochiladi)";
   var tb=document.getElementById('accToggleBtn');if(tb)tb.textContent=on?"O'chirish":"Yoqish";
   if(!on){var w=document.createElement('div');w.style.cssText='position:sticky;top:0;z-index:200;background:#c0392b;color:#fff;padding:11px 16px;font-size:13px;font-weight:600;text-align:center;cursor:pointer;';w.textContent="⚠️ Dostup himoyasi O'CHIRILGAN — hamma foydalanuvchiga barcha darslar ochiq. Yoqish uchun shu yerni bosing.";w.onclick=toggleAccess;document.body.insertBefore(w,document.body.firstChild);}
 })();
 function toggleDrip(){fetch('/admin/toggle-drip',{method:'POST'}).then(function(){location.reload();});}
+function toggleDripMode(){fetch('/admin/toggle-drip-mode',{method:'POST'}).then(function(){location.reload();});}
 function toggleAccess(){fetch('/admin/toggle-access',{method:'POST'}).then(function(){location.reload();});}
 var VALID=(ROLE==='owner')?['dash','lessons','videos','users','broadcast','segments','ui','admins','settings','jurnal','chat','leaderboard']:((ROLE==='jurnal')?['jurnal']:['lessons','videos','jurnal']);
 if(ROLE!=='owner'){document.querySelectorAll('[data-owner]').forEach(function(b){b.style.display='none';});var _d=document.querySelector('[data-panel="dash"]');if(_d)_d.style.display='none';}
@@ -4168,14 +4217,14 @@ function jrStudRender(j,groups,curs){var s=j.student,p=jrPct(s);
    +"<button class='act' style='margin-top:10px' onclick='jrStatusSave()'>O'zgarishni saqlash</button></div>";
 
   h+="<div class='section' style='margin-bottom:12px'><div style='font-weight:800;font-size:15px;margin-bottom:4px'>Kunlar ochilishi</div>"
-   +"<div class='hint' style='margin-bottom:9px'>Dostup berilganda faqat 1-kun ochiladi, keyin har kuni bittadan qo\u2018shiladi.</div>"
+   +"<div class='hint' style='margin-bottom:9px'>Dostup berilganda birinchi hafta (1\u20137-kun) ochiladi, keyin har hafta yangisi qo\u2018shiladi.</div>"
    +"<div class='jr-sum' style='margin-bottom:10px'>"
    +(s.course_start
       ? ("<b>"+(s.open_day||1)+"-kungacha ochiq</b> <span class='muted'>\u00b7 boshlangan "+jrEsc(s.course_start)+"</span>")
       : "<b>Hamma kun ochiq</b> <span class='muted'>\u00b7 kunlik ochilish yoqilmagan</span>")
    +"</div>"
    +"<div style='display:flex;gap:8px;flex-wrap:wrap'>"
-   +"<button class='jb' onclick='jrCourse(&quot;restart&quot;)'>1-kundan boshlash</button>"
+   +"<button class='jb' onclick='jrCourse(&quot;restart&quot;)'>Boshidan boshlash</button>"
    +"<button class='jb' onclick='jrCourse(&quot;all&quot;)'>Hamma kunni ochish</button></div></div>";
 
   h+="<div class='section' style='margin-bottom:12px'><div style='font-weight:800;font-size:15px;margin-bottom:8px'>To'lovlar</div>";
@@ -4215,7 +4264,7 @@ function jrStatusSave(){
     teacher:document.getElementById('js_teacher').value,
     reason:document.getElementById('js_reason').value},function(j){if(j&&j.ok)jrStud(JR.uid);else alert('Xato');});}
 function jrCourse(rej){
-  var m=(rej==='restart')?'Kunlar 1-kundan boshlab ochila boshlaydimi? Bugun faqat 1-kun ochiq bo\u2018ladi.'
+  var m=(rej==='restart')?'Kunlar boshidan ochila boshlaydimi? Birinchi hafta (1\u20137-kun) ochiq bo\u2018ladi.'
                          :'Hamma kun birdan ochilsinmi?';
   if(!confirm(m))return;
   jrPost('/admin/jur-status-save',{uid:JR.uid,course:rej,
@@ -5158,6 +5207,14 @@ def admin_toggle_drip():
     cur = "0" if drip_enabled() else "1"
     set_setting("drip_enabled", cur)
     return {"ok": True, "drip_enabled": cur}
+
+@flask_app.route("/admin/toggle-drip-mode", methods=["POST"])
+@require_admin
+def admin_toggle_drip_mode():
+    check_owner()
+    yangi = "day" if drip_mode() == "week" else "week"
+    set_setting("drip_mode", yangi)
+    return {"ok": True, "drip_mode": yangi}
 
 @flask_app.route("/admin/video-add", methods=["POST"])
 @require_admin

@@ -296,6 +296,14 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
 /* MASHQ DETAIL */
 #se-detail{background:#eef3fd;}
 .ex-detail-scroll{overflow-y:auto;flex:1;padding:0 20px 40px;}
+.pm-day{border-top:1px solid #eef1f7;padding:11px 0;}
+.pm-day:first-child{border-top:none;}
+.pm-head{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.pm-num{font-size:14px;font-weight:800;}
+.pm-lvl{font-size:11px;color:#8a93a8;}
+.pm-full{margin-left:auto;font-size:11px;font-weight:700;color:#0e8a73;background:#e3f8ee;border-radius:999px;padding:3px 9px;}
+.pm-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.pm-chip{font-size:11.5px;font-weight:650;background:#e3f8ee;color:#0e8a73;border-radius:999px;padding:5px 10px;}
 .nx-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;z-index:9999;background:#141413;color:#fff;
   padding:13px 18px;border-radius:14px;font-size:13.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);
   opacity:0;transition:opacity .22s;pointer-events:none;max-width:86%;text-align:center;}
@@ -1053,6 +1061,14 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
         <div class="pstat"><div class="pstat-num blue" id="ps-words">0</div><div class="pstat-lbl">📖 O'rganilgan so'z</div></div>
         <div class="pstat"><div class="pstat-num" id="ps-total">0</div><div class="pstat-lbl">📅 Jami kun</div></div>
       </div>
+      <div id="prof-mashq-card" style="background:#fff;border-radius:18px;padding:16px;margin-top:14px;">
+        <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:4px;">
+          <div style="font-size:16px;font-weight:800;">Bajargan mashqlarim</div>
+          <div style="font-size:12px;color:#8a93a8;" id="prof-mashq-jami"></div>
+        </div>
+        <div style="font-size:12px;color:#8a93a8;margin-bottom:12px;">Har kuni qaysi mashqni bajarganingiz</div>
+        <div id="prof-mashq-list"><div style="font-size:13px;color:#8a93a8;padding:6px 0;">Yuklanmoqda…</div></div>
+      </div>
     </div>
   </div>
 </div>
@@ -1356,6 +1372,32 @@ function fillProfile(){
     }else{_sch.style.display='none';}
   }
   document.getElementById('ps-total').textContent=(ACCESS.total_days||0);
+  loadMyExercises();
+}
+var PM_NAME={lugat:"Lug'at",formula:'Nutq formulalari',audio:'Audio mashq',grammar:'Grammatika',
+  reading:"O'qish",gapiruv:'Gapirish',takror:'Takror',tasks:'\u041f\u0438\u0441\u044c\u043c\u043e',
+  yuqori:'Yuqoriroq daraja',writing:'\u041f\u0438\u0441\u044c\u043c\u043e',talaffuz:'Talaffuz'};
+function loadMyExercises(){
+  var box=document.getElementById('prof-mashq-list');if(!box)return;
+  fetch('/api/my-exercises',{headers:{'X-Telegram-Init-Data':INIT_DATA}})
+    .then(function(r){return r.json();})
+    .then(function(j){
+      if(!j||!j.ok){box.innerHTML="<div style='font-size:13px;color:#8a93a8;'>Hozircha ma\u2019lumot yo\u2018q.</div>";return;}
+      var jm=document.getElementById('prof-mashq-jami');
+      if(jm)jm.textContent='jami '+(j.total||0)+' ta mashq';
+      var d=j.days||[];
+      if(!d.length){box.innerHTML="<div style='font-size:13px;color:#8a93a8;'>Hali mashq bajarilmagan. Birinchi kundan boshlang!</div>";return;}
+      var h='';
+      d.slice(0,14).forEach(function(x){
+        h+="<div class='pm-day'><div class='pm-head'><span class='pm-num'>"+x.day+"-kun</span>"
+         +"<span class='pm-lvl'>"+(x.level==='B1'?'B1\u2013B2':'A1\u2013A2')+(x.date?(' \u00b7 '+x.date):'')+"</span>"
+         +(x.full?"<span class='pm-full'>\u2713 kun tugadi</span>":"")+"</div><div class='pm-chips'>";
+        (x.items||[]).forEach(function(k){h+="<span class='pm-chip'>\u2713 "+(PM_NAME[k]||k)+"</span>";});
+        h+="</div></div>";
+      });
+      box.innerHTML=h;
+    })
+    .catch(function(){box.innerHTML="<div style='font-size:13px;color:#8a93a8;'>Yuklanmadi.</div>";});
 }
 function renderCalendar(){
   var months=['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentyabr','Oktyabr','Noyabr','Dekabr'];

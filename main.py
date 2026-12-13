@@ -1075,6 +1075,28 @@ def ai_fix_lesson(pdf_text, data, problems, level, day):
 
 ALLOWED_TASK_TYPES = ("fill", "choose", "truefalse", "match", "sort", "write")
 
+def fix_task_sections(tasks, day):
+    """Mashq bo'limlarini kun turiga moslaydi.
+    - phonetics: Talaffuz kartasi kursdan olib tashlangan -> speaking
+    - other (Письмо): faqat audio kunida bo'ladi, qolgan kunlarda -> speaking
+    Speaking mashqida ref bo'lsa ilovada ko'rinmaydi, shuning uchun olib tashlanadi."""
+    try:
+        kind = day_kind(int(day))
+    except Exception:
+        kind = ""
+    out = []
+    for t in (tasks or []):
+        if not isinstance(t, dict):
+            continue
+        sec = str(t.get("section", "") or "").strip().lower()
+        if sec == "phonetics" or (sec == "other" and kind != "audio"):
+            t = dict(t)
+            t["section"] = "speaking"
+            t.pop("ref", None)
+        out.append(t)
+    return out
+
+
 def _clean_tasks(data):
     """AI javobini tekshirib, faqat to'g'ri tuzilgan mashqlarni qoldiradi."""
     out = []
@@ -6232,6 +6254,7 @@ def _ai_fill_worker(jid, text, level, day, data_bytes, fname):
                     had = len((get_content(level, day) or {}).get("tasks") or [])
                 except Exception:
                     had = 0
+                tl = fix_task_sections(tl, day)
                 save_tasks(level, day, tl, res.get("urok_title", ""))
                 tasks_count = len(tl)
                 if had:
@@ -6932,6 +6955,7 @@ def admin_urok_save():
         return {"ok": False, "error": "ma'lumot to'liq emas"}, 400
     try:
         cleaned = _clean_tasks({"tasks": tasks, "urok_title": d.get("urok_title", "")})
+        cleaned["tasks"] = fix_task_sections(cleaned["tasks"], int(day))
         save_tasks(level, int(day), cleaned["tasks"], d.get("urok_title", "") or "")
     except Exception as e:
         logger.exception("Urok saqlash xato")

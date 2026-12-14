@@ -1465,6 +1465,7 @@ def init_db():
         ALTER TABLE users ADD COLUMN IF NOT EXISTS streak INTEGER DEFAULT 0;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen DATE;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS teacher_username TEXT DEFAULT '';
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS jur_hide BOOLEAN DEFAULT FALSE;
         ALTER TABLE admins ADD COLUMN IF NOT EXISTS full_name TEXT DEFAULT '';
         ALTER TABLE admins ADD COLUMN IF NOT EXISTS phone TEXT DEFAULT '';
         ALTER TABLE admins ADD COLUMN IF NOT EXISTS tg TEXT DEFAULT '';
@@ -3853,11 +3854,9 @@ function jrTab(t){JR.tab=t;JR.gid=null;JR.uid=null;JR.form=null;
   if(t==='dash')jrDash();else if(t==='kur')jrKur();else if(t==='over')jrOver();
   else if(t==='groups')jrGroups();else if(t==='cal')jrCal();else if(t==='res')jrRes();
   else if(t==='map')jrMap();else if(t==='att')jrAtt();else if(t==='sal')jrSal();else jrPay();}
-var JR_OWN_TABS=['kur','groups','pay'];
+var JR_OWN_TABS=['kur','groups','pay','sal'];
 function jrMenuRole(){
   if(typeof ROLE==='undefined'||ROLE==='owner')return;
-  var sb=document.querySelector('.jr-tab[data-jt=sal]');
-  if(sb)sb.textContent='Mening hisobim';
   var db=document.querySelector('.jr-tab[data-jt=dash]');
   if(db)db.textContent='Mening guruhim';
   JR_OWN_TABS.forEach(function(k){
@@ -3872,7 +3871,8 @@ var JR_SR={kur:[],gr:[],ochiq:0};
 function jrFindBox(){
   return "<div class='section' style='margin-bottom:12px'>"
    +"<div style='font-weight:800;font-size:15px;margin-bottom:4px'>O\u2019quvchi qidirish yoki qo\u2019shish</div>"
-   +"<div class='hint' style='margin-bottom:10px'>Telegram ID, ism yoki @username. Jurnalda bo\u2019lmasa \u2014 shu yerdan kurator biriktirib qo\u2019shasiz.</div>"
+   +"<div class='hint' style='margin-bottom:10px'>Ilovadagi <b>hamma</b> foydalanuvchi bo\u2019yicha qidiradi \u2014 Telegram ID, ism yoki @username. "
+   +"Jurnalda bo\u2019lmasa, kurator biriktirib qo\u2019shasiz yoki ro\u2019yxatdan yashirasiz.</div>"
    +"<div style='display:flex;gap:8px;flex-wrap:wrap'>"
    +"<input id='jq' placeholder='masalan: 1265872334 yoki Azizbek' style='flex:1 1 240px;min-width:0' "
    +"onkeydown='if(event.key===&quot;Enter&quot;)jrFind()'>"
@@ -3889,8 +3889,12 @@ function jrRowCard(r){
    +(r.guruh?(" \u00b7 "+jrEsc(r.guruh)):"")
    +(r.holat&&r.holat!=='active'?(" \u00b7 "+jrEsc(r.holat)):"")
    +(r.oxirgi?(" \u00b7 oxirgi kirish "+jrEsc(r.oxirgi)):"")+"</div></div>";
-  if(r.jurnalda)h+=jrChip('jurnalda bor','#e3f8ee','#0e8a73')+"<button class='jb' onclick='jrStud("+r.uid+")'>Ochish</button>";
-  else h+=jrChip('jurnalda yo\u2019q','#fdecec','#d43a3a')+"<button class='jb on' onclick='jrAddForm("+r.uid+")'>Jurnalga qo\u2019shish</button>";
+  if(r.yashirin)h+=jrChip('yashirilgan','#eef1f7','#5a6378')
+   +"<button class='jb' onclick='jrHide("+r.uid+",0)'>Qaytarish</button>";
+  else if(r.jurnalda)h+=jrChip('jurnalda bor','#e3f8ee','#0e8a73')+"<button class='jb' onclick='jrStud("+r.uid+")'>Ochish</button>";
+  else h+=jrChip('jurnalda yo\u2019q','#fdecec','#d43a3a')
+   +"<button class='jb on' onclick='jrAddForm("+r.uid+")'>Jurnalga qo\u2019shish</button>"
+   +"<button class='jb' onclick='jrHide("+r.uid+",1)' title='Jurnaldan yashirish \u2014 ilovada qolaveradi'>Yashirish</button>";
   h+="</div><div id='jadd_"+r.uid+"'></div>";
   return h;
 }
@@ -3898,6 +3902,7 @@ function jrFind(){
   var q=(document.getElementById('jq')||{}).value||'';
   if(!q.trim()){jrB('jq_res',"<div class='hint' style='margin-top:10px'>ID yoki ism yozing.</div>");return;}
   jrB('jq_res',"<div class='muted' style='padding:10px 0'>Qidirilmoqda\u2026</div>");
+  JR_SR.ochiq=1;
   jrGet('/admin/jur-search?q='+encodeURIComponent(q),function(j){
     JR_SR.kur=j.kuratorlar||[];JR_SR.gr=j.guruhlar||[];
     if(!(j.rows||[]).length){
@@ -3907,6 +3912,7 @@ function jrFind(){
     jrB('jq_res',h+"</div>");});
 }
 function jrOutside(){
+  JR_SR.ochiq=2;
   jrB('jq_res',"<div class='muted' style='padding:10px 0'>Tekshirilmoqda\u2026</div>");
   jrGet('/admin/jur-outside',function(j){
     JR_SR.kur=j.kuratorlar||[];JR_SR.gr=j.guruhlar||[];
@@ -3918,8 +3924,15 @@ function jrOutside(){
       h+="<div style='font-weight:750;font-size:13.5px;margin:14px 0 6px'>Kurator belgisi bor, lekin arxivda \u2014 "+j.arxiv_soni+" ta</div>"
        +"<div class='hint' style='margin-bottom:8px'>Bular chiqib ketgan yoki tugatgan deb belgilangan, shuning uchun jurnalda ko\u2019rinmaydi.</div>";
       (j.arxiv||[]).forEach(function(r){h+=jrRowCard(r);});}
+    if((j.yashirin||[]).length){
+      h+="<div style='font-weight:750;font-size:13.5px;margin:14px 0 6px'>Jurnaldan yashirilgan \u2014 "+j.yashirin_soni+" ta</div>"
+       +"<div class='hint' style='margin-bottom:8px'>Bular ilovada ishlayveradi, faqat jurnal ro\u2019yxatida ko\u2019rinmaydi.</div>";
+      (j.yashirin||[]).forEach(function(r){h+=jrRowCard(r);});}
     jrB('jq_res',h+"</div>");});
 }
+function jrHide(uid,h){
+  jrPost('/admin/jur-hide',{uid:uid,hide:(h?true:false)},function(){
+    if(JR_SR.ochiq===2)jrOutside();else jrFind();});}
 function jrAddForm(uid){
   var h="<div class='section' style='margin:4px 0 10px;background:var(--soft)'>"
    +"<div style='font-weight:750;font-size:13.5px;margin-bottom:8px'>Kurator biriktirish</div>"
@@ -4172,8 +4185,12 @@ function jrLRows(){var h='';
     if(v==='done')nd++;else if(v==='late')nl++;else if(v==='missed')nm++;else ns++;});
   var kir=nd+nl, st=JR.stavka||0;
   jrB('jl_xul',nd+" keldi \u00b7 "+nl+" kechikdi \u00b7 "+nm+" kelmadi"+(ns?(" \u00b7 "+ns+" yozilmaydi"):""));
-  jrB('jl_izoh',kir+" o\u2019quvchi \u00d7 "+jrSum(st)+" so\u2019m \u2014 kurator hisobiga yoziladi");
-  jrB('jl_pul',jrSum(kir*st)+" so\u2019m");}
+  if(st>0){
+    jrB('jl_izoh',kir+" o\u2019quvchi \u00d7 "+jrSum(st)+" so\u2019m \u2014 kurator hisobiga yoziladi");
+    jrB('jl_pul',jrSum(kir*st)+" so\u2019m");
+  }else{
+    jrB('jl_izoh',"Saqlasangiz davomat jadvaliga tushadi");
+    jrB('jl_pul',"");}}
 function jrSt(u,v){JR.rows[u].status=v;jrLRows();}
 function jrNt(u,v){JR.rows[u].note=v;}
 function jrAllDone(){Object.keys(JR.rows).forEach(function(u){JR.rows[u].status='done';});jrLRows();}
@@ -4327,7 +4344,7 @@ function jrDashKur(j){
   h+="<div class='jr-stats'>"
    +jrStat((k.davomat===null||k.davomat===undefined)?'\u2014':(k.davomat+'%'),'guruh davomati \u00b7 shu oy',jrPc(k.davomat||0))
    +jrStat(st.oquvchi||0,'o\u2019quvchim','')
-   +jrStat(jrSum(k.hafta_summa||0),'so\u2019m \u00b7 shu hafta hisobim','#2f63ee')
+   +jrStat(k.kelmadi||0,'marta darsga kelmadi \u00b7 shu oy',(k.kelmadi?'#c0392b':''))
    +"</div>";
   (k.guruhlar||[]).forEach(function(g){
     h+="<div class='jr-row'><div style='flex:1;min-width:140px;font-size:13.5px;font-weight:700'>"+jrEsc(g.nom)
@@ -4404,10 +4421,16 @@ function jrMap(d){if(d!==undefined)JR_MAPDAY=d;jrLoad();
   jrGet('/admin/jur-exercises?day='+(JR_MAPDAY||''),function(j){
   JR_MAPDAY=j.day;
   var h="<div style='display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:12px'>"
-   +"<div style='flex:1;min-width:0'><b style='font-size:17px'>"+j.day+"-kun</b> <span class='muted'>\u00b7 "+jrEsc(j.kind_name)+"</span></div>"
-   +"<button class='jb' onclick='jrMap("+Math.max(1,j.day-1)+")'>\u2039 oldingi kun</button>"
-   +"<button class='jb' onclick='jrMap(0)'>Joriy kun</button>"
-   +"<button class='jb' onclick='jrMap("+(j.day+1)+")'>keyingi kun \u203a</button></div>";
+   +"<div style='flex:1;min-width:200px'><b style='font-size:17px'>"
+   +(j.sana?jrEsc(j.sana):(j.day+"-kun"))+"</b>"
+   +"<div class='muted' style='font-size:12px;margin-top:2px'>"+j.day+"-kun \u00b7 "+jrEsc(j.kind_name)
+   +(j.boshlandi?(" \u00b7 kurs boshlangan "+jrEsc(j.boshlandi)):"")+"</div></div>"
+   +"<button class='jb' onclick='jrMap("+Math.max(1,j.day-1)+")'>\u2039 oldingi</button>"
+   +"<button class='jb' onclick='jrMap("+(j.day+1)+")'>keyingi \u203a</button>"
+   +((j.kunlar||[]).length?("<select onchange='jrMap(Number(this.value))' style='width:auto;min-width:170px'>"
+      +j.kunlar.map(function(x){return "<option value='"+x.d+"'"+(x.d===j.day?" selected":"")+">"
+        +x.d+"-kun \u00b7 "+jrEsc(x.sana)+"</option>";}).join('')+"</select>"):"")
+   +"</div>";
   h+="<div style='display:flex;flex-wrap:wrap;gap:16px;margin-bottom:12px;font-size:11.5px' class='muted'>"
    +"<span><span class='jr-cell done'>\u2713</span> Bajardi</span>"
    +"<span><span class='jr-cell'></span> Ochmadi</span>"
@@ -4424,7 +4447,8 @@ function jrMap(d){if(d!==undefined)JR_MAPDAY=d;jrLoad();
     h+="<th class='c'>Jami</th><th></th></tr></thead><tbody>";
     gg.list.forEach(function(r){
       JR_MAPNOM[r.uid]=r.nom;
-      h+="<tr><td><b>"+jrEsc(r.nom)+"</b><div class='muted' style='font-size:11px'>ilovada "+(r.app_day||0)+"-kun</div></td>";
+      h+="<tr><td><b>"+jrEsc(r.nom)+"</b><div class='muted' style='font-size:11px'>"
+       +(r.sana?(jrEsc(r.sana)+" \u00b7 "):"")+"ilovada "+(r.app_day||0)+"-kun</div></td>";
       r.items.forEach(function(x){
         var cl=x.holat==='ok'?'done':'';var tx=x.holat==='ok'?'\u2713':(x.holat==='yetmagan'?'\u2013':'');
         var op=x.holat==='yetmagan'?";opacity:.45":"";
@@ -4469,6 +4493,14 @@ function jrAtt(m){if(m!==undefined)JR.month=m;jrLoad();
    +"<button class='jb' onclick='jrAtt("+(JR.month-1)+")'>‹</button>"
    +"<button class='jb' onclick='jrAtt(0)'>Bu oy</button>"
    +"<button class='jb' onclick='jrAtt("+(JR.month+1)+")'>›</button></div>";
+  if((j.guruhlar||[]).length){
+    h+="<div class='section' style='margin-bottom:12px'>"
+     +"<div style='font-weight:800;font-size:15px;margin-bottom:4px'>Davomat belgilash</div>"
+     +"<div class='hint' style='margin-bottom:10px'>Guruhni tanlang \u2014 sana, mavzu va har o\u2019quvchi uchun "
+     +"<b>Keldi / Kechikdi / Kelmadi</b> ochiladi.</div><div style='display:flex;gap:8px;flex-wrap:wrap'>";
+    (j.guruhlar||[]).forEach(function(g){
+      h+="<button class='jb on' onclick='jrGLesson("+g.id+")'>"+jrEsc(g.name)+" \u2014 davomat</button>";});
+    h+="</div></div>";}
   h+="<div style='display:flex;flex-wrap:wrap;gap:14px;margin-bottom:10px;font-size:11.5px' class='muted'>"
    +"<span><span class='jr-cell done'></span> Keldi</span><span><span class='jr-cell late'></span> Kechikdi</span>"
    +"<span><span class='jr-cell miss'></span> Kelmadi</span><span><span class='jr-cell'></span> Dars yo'q</span></div>";
@@ -5943,6 +5975,7 @@ def jur_fetch_students(where_extra="", params=(), archived=False):
         wh.append("COALESCE(u.student_status,'active') IN ('left','done')")
     else:
         wh.append("COALESCE(u.student_status,'active') NOT IN ('left','done')")
+        wh.append("NOT COALESCE(u.jur_hide, FALSE)")
         wh.append("(COALESCE(u.teacher_username,'')<>'' OR u.user_label='kurator'"
                   " OR EXISTS(SELECT 1 FROM lessons lx WHERE lx.user_id=u.user_id)"
                   " OR EXISTS(SELECT 1 FROM group_members gx WHERE gx.user_id=u.user_id AND gx.left_at IS NULL))")
@@ -6076,7 +6109,7 @@ def jur_group_one():
         "max": int(g.get("max_students") or 8), "status": g.get("status") or "active",
         "start": _jd(g.get("start_date")), "schedule": sch},
         "members": mem, "lessons": dars, "grid": grid,
-        "stavka": kur_stavka()["stavka"]}
+        "stavka": (kur_stavka()["stavka"] if jur_scope() is None else 0)}
 
 
 @flask_app.route("/admin/jur-group-save", methods=["POST"])
@@ -6266,6 +6299,22 @@ JUR_CARD_NAME = {
 }
 
 
+JUR_OY = ["yanvar", "fevral", "mart", "aprel", "may", "iyun",
+          "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
+JUR_HAFTA = ["dushanba", "seshanba", "chorshanba", "payshanba",
+             "juma", "shanba", "yakshanba"]
+
+
+def jur_sana(d, uzun=False):
+    """13-dekabr yoki 13-dekabr, shanba."""
+    if not d:
+        return ""
+    if hasattr(d, "date"):
+        d = d.date()
+    s = "%d-%s" % (d.day, JUR_OY[d.month - 1])
+    return (s + ", " + JUR_HAFTA[d.weekday()]) if uzun else s
+
+
 @flask_app.route("/admin/jur-exercises")
 def jur_exercises():
     """Mashqlar xaritasi: tanlangan kunda kim qaysi mashqni bajargan."""
@@ -6274,12 +6323,31 @@ def jur_exercises():
         day = int(request.args.get("day") or 0)
     except Exception:
         day = 0
+    sana_q = (request.args.get("sana") or "").strip()
     studs = jur_fetch_students()
-    if not day:
-        kunlar = [s["app_day"] for s in studs if s["app_day"]]
-        day = (sorted(set(kunlar), key=lambda x: (-kunlar.count(x), x))[0] if kunlar else 1)
     uids = [s["uid"] for s in studs] or [-1]
     conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("SELECT user_id, course_start FROM users WHERE user_id = ANY(%s)", (uids,))
+    boshlangan = {}
+    for r in cur.fetchall():
+        if r["course_start"]:
+            cs0 = r["course_start"]
+            boshlangan[r["user_id"]] = cs0.date() if hasattr(cs0, "date") else cs0
+    sanalar = list(boshlangan.values())
+    asos = max(set(sanalar), key=sanalar.count) if sanalar else None
+    if sana_q and asos:
+        try:
+            d_q = datetime.strptime(sana_q[:10], "%Y-%m-%d").date()
+            day = (d_q - asos).days + 1
+        except Exception:
+            day = 0
+    if not day and asos:
+        day = (datetime.now(TASHKENT_TZ).date() - asos).days + 1
+    if not day:
+        kunlar0 = [s["app_day"] for s in studs if s["app_day"]]
+        day = (sorted(set(kunlar0), key=lambda x: (-kunlar0.count(x), x))[0] if kunlar0 else 1)
+    if day < 1:
+        day = 1
     cur.execute("""SELECT user_id, level, exercise FROM exercise_completions
         WHERE day=%s AND user_id = ANY(%s)""", (day, uids))
     done = {}
@@ -6303,9 +6371,11 @@ def jur_exercises():
             else:
                 items.append({"k": k, "holat": ("ok" if k in d else "yoq")})
         n = sum(1 for x in items if x["holat"] == "ok")
+        cs = boshlangan.get(s["uid"])
         qatorlar.append({"uid": s["uid"], "nom": s["name"], "guruh": s["group"],
                          "kurator": s["teacher"], "app_day": s["app_day"],
                          "items": items, "done": n, "jami": len(kartalar),
+                         "sana": (jur_sana(cs + timedelta(days=day - 1)) if cs else ""),
                          "full": s["uid"] in tugagan})
     stat = []
     for i, k in enumerate(kartalar):
@@ -6316,7 +6386,14 @@ def jur_exercises():
                      "ok": ok, "bor": len(bor)})
     kun_nomi = {"dars": "Dars kuni", "audio": "Audio kuni", "matn": "O'qish kuni",
                 "exam": "Imtihon kuni"}.get(kind, "Kun")
+    kunlar = []
+    if asos:
+        for d2 in range(1, 43):
+            kunlar.append({"d": d2, "sana": jur_sana(asos + timedelta(days=d2 - 1))})
     return {"ok": True, "day": day, "kind": kind, "kind_name": kun_nomi,
+            "sana": (jur_sana(asos + timedelta(days=day - 1), True) if asos else ""),
+            "boshlandi": (jur_sana(asos, True) if asos else ""),
+            "kunlar": kunlar,
             "cards": [{"k": k, "nom": JUR_CARD_NAME.get(k, k)} for k in kartalar],
             "rows": qatorlar, "stats": stat}
 
@@ -6386,8 +6463,8 @@ def _kirdi(st):
 @flask_app.route("/admin/jur-salary")
 def jur_salary():
     """Haftalik kurator hisobi. Davomatda o'quvchi 'kirdi' belgilansa,
-    o'sha dars uchun kuratorga stavka yoziladi."""
-    jur_check()
+    o'sha dars uchun kuratorga stavka yoziladi. Faqat egasi ko'radi."""
+    check_owner()
     try:
         off = int(request.args.get("w") or 0)
     except Exception:
@@ -6583,6 +6660,7 @@ def _jur_qator(r):
     st = (r.get("student_status") or "active")
     bor = bool(r.get("jur_in")) and st not in ("left", "done")
     return {"uid": r["user_id"], "nom": r["first_name"] or ("ID " + str(r["user_id"])),
+            "yashirin": bool(r.get("jur_hide")),
             "tag": ("@" + r["username"]) if r.get("username") else "",
             "label": r.get("user_label") or "",
             "kurator": r.get("teacher_username") or "",
@@ -6597,6 +6675,7 @@ _JUR_Q_SQL = """
 SELECT u.user_id, u.first_name, u.username, u.user_label, u.sub_until, u.last_seen,
        COALESCE(u.teacher_username,'') AS teacher_username,
        COALESCE(u.student_status,'active') AS student_status,
+       COALESCE(u.jur_hide, FALSE) AS jur_hide,
        (SELECT g.name FROM group_members gm JOIN groups g ON g.id=gm.group_id
           WHERE gm.user_id=u.user_id AND gm.left_at IS NULL
           ORDER BY gm.joined_at DESC LIMIT 1) AS grp,
@@ -6644,20 +6723,43 @@ def jur_outside():
     check_owner()
     sql = _JUR_Q_SQL.replace("{IN}", JUR_IN_SQL)
     conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute(sql + """ WHERE NOT {IN}
+    cur.execute(sql + """ WHERE NOT {IN} AND NOT COALESCE(u.jur_hide, FALSE)
         AND (u.sub_until IS NOT NULL OR u.user_label IS NOT NULL
              OR EXISTS(SELECT 1 FROM user_completions uc WHERE uc.user_id=u.user_id))
         ORDER BY u.last_seen DESC NULLS LAST LIMIT 200""".replace("{IN}", JUR_IN_SQL))
     tashqari = [_jur_qator(dict(x)) for x in cur.fetchall()]
+    cur.execute(sql + """ WHERE COALESCE(u.jur_hide, FALSE)
+        ORDER BY u.last_seen DESC NULLS LAST LIMIT 200""")
+    yashirin = [_jur_qator(dict(x)) for x in cur.fetchall()]
     cur.execute(sql + """ WHERE u.user_label='kurator'
         AND COALESCE(u.student_status,'active') IN ('left','done')
         ORDER BY u.first_name NULLS LAST LIMIT 100""")
     arxiv = [_jur_qator(dict(x)) for x in cur.fetchall()]
     cur.close(); conn.close()
     kur, gr = _jur_royxatlar()
-    return {"ok": True, "rows": tashqari, "arxiv": arxiv,
+    return {"ok": True, "rows": tashqari, "arxiv": arxiv, "yashirin": yashirin,
             "jami": len(tashqari), "arxiv_soni": len(arxiv),
+            "yashirin_soni": len(yashirin),
             "kuratorlar": kur, "guruhlar": gr}
+
+
+@flask_app.route("/admin/jur-hide", methods=["POST"])
+def jur_hide():
+    """Jurnal ro'yxatidan yashirish. Ilovaga ta'sir qilmaydi — o'quvchi
+    darslarini ishlataveradi, faqat jurnalda ko'rinmaydi."""
+    check_owner()
+    d = request.json or {}
+    try:
+        uid = int(d.get("uid"))
+    except Exception:
+        return {"ok": False, "error": "uid kerak"}, 400
+    hide = bool(d.get("hide", True))
+    conn = get_conn(); cur = conn.cursor()
+    cur.execute("UPDATE users SET jur_hide=%s WHERE user_id=%s", (hide, uid))
+    jur_log(cur, uid, "jurnal", "", ("yashirildi" if hide else "qaytarildi"),
+            "jurnal ro'yxatidan")
+    conn.commit(); cur.close(); conn.close()
+    return {"ok": True, "uid": uid, "hide": hide}
 
 
 @flask_app.route("/admin/jur-add-student", methods=["POST"])
@@ -6683,7 +6785,7 @@ def jur_add_student():
             kur = g[0] or ""
         cur.execute("""INSERT INTO group_members (group_id, user_id) VALUES (%s,%s)
             ON CONFLICT (group_id, user_id) DO UPDATE SET left_at=NULL""", (gid, uid))
-    cur.execute("""UPDATE users SET teacher_username=%s,
+    cur.execute("""UPDATE users SET teacher_username=%s, jur_hide=FALSE,
         student_status=CASE WHEN COALESCE(student_status,'active') IN ('left','done')
                             THEN 'active' ELSE COALESCE(student_status,'active') END
         WHERE user_id=%s""", (kur, uid))
@@ -6732,8 +6834,17 @@ def jur_attendance():
     for r2 in out:
         k = kur.setdefault(r2["teacher"] or "—", [0, 0])
         k[0] += r2["done"] + r2["late"]; k[1] += r2["all"]
+    conn2 = get_conn(); cur2 = conn2.cursor(cursor_factory=RealDictCursor)
+    if sc is None:
+        cur2.execute("""SELECT id, name FROM groups
+            WHERE COALESCE(status,'active')='active' ORDER BY name""")
+    else:
+        cur2.execute("""SELECT id, name FROM groups
+            WHERE COALESCE(status,'active')='active' AND curator=%s ORDER BY name""", (sc,))
+    guruhlar = [dict(x) for x in cur2.fetchall()]
+    cur2.close(); conn2.close()
     return {"ok": True, "year": y, "month": m, "days": last.day, "offset": off,
-            "rows": out,
+            "guruhlar": guruhlar, "rows": out,
             "by_curator": [{"name": k, "done": v[0], "all": v[1],
                             "pct": (round(v[0] * 100.0 / v[1]) if v[1] else 0)} for k, v in kur.items()]}
 

@@ -3602,6 +3602,10 @@ var VALID=(ROLE==='owner')?['dash','lessons','videos','users','broadcast','segme
 if(ROLE!=='owner'){document.querySelectorAll('[data-owner]').forEach(function(b){b.style.display='none';});var _d=document.querySelector('[data-panel="dash"]');if(_d)_d.style.display='none';}
 if(ROLE==='jurnal'){document.querySelectorAll('.nav-item').forEach(function(b){if(b.dataset.panel!=='jurnal'&&b.id!=='themeBtn'&&b.getAttribute('onclick')!=="location.href='/admin/logout'")b.style.display='none';});}
 (function(){var h=(location.hash||'').replace('#','');
+  if(ROLE!=='owner'){
+    document.querySelectorAll('.nav-item[data-panel]').forEach(function(b){
+      if(VALID.indexOf(b.dataset.panel)<0){b.style.display='none';}});
+  }
   if(VALID.indexOf(h)>=0)openPanel(h);else openPanel(ROLE==='owner'?'dash':'jurnal');
   if((location.hash||'').replace('#','')==='jurnal'||ROLE==='jurnal'){if(typeof loadJurnal==='function')setTimeout(loadJurnal,30);}})();
 function addAdmin(){var u=document.getElementById('ad_u').value.trim(),p=document.getElementById('ad_p').value;

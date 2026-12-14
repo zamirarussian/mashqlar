@@ -3854,9 +3854,11 @@ function jrTab(t){JR.tab=t;JR.gid=null;JR.uid=null;JR.form=null;
   if(t==='dash')jrDash();else if(t==='kur')jrKur();else if(t==='over')jrOver();
   else if(t==='groups')jrGroups();else if(t==='cal')jrCal();else if(t==='res')jrRes();
   else if(t==='map')jrMap();else if(t==='att')jrAtt();else if(t==='sal')jrSal();else jrPay();}
-var JR_OWN_TABS=['kur','groups','pay','sal'];
+var JR_OWN_TABS=['kur','groups','pay'];
 function jrMenuRole(){
   if(typeof ROLE==='undefined'||ROLE==='owner')return;
+  var sb=document.querySelector('.jr-tab[data-jt=sal]');
+  if(sb)sb.textContent='Mening hisobim';
   var db=document.querySelector('.jr-tab[data-jt=dash]');
   if(db)db.textContent='Mening guruhim';
   JR_OWN_TABS.forEach(function(k){
@@ -4344,7 +4346,7 @@ function jrDashKur(j){
   h+="<div class='jr-stats'>"
    +jrStat((k.davomat===null||k.davomat===undefined)?'\u2014':(k.davomat+'%'),'guruh davomati \u00b7 shu oy',jrPc(k.davomat||0))
    +jrStat(st.oquvchi||0,'o\u2019quvchim','')
-   +jrStat(k.kelmadi||0,'marta darsga kelmadi \u00b7 shu oy',(k.kelmadi?'#c0392b':''))
+   +jrStat(jrSum(k.hafta_summa||0),'so\u2019m \u00b7 shu hafta hisobim','#2f63ee')
    +"</div>";
   (k.guruhlar||[]).forEach(function(g){
     h+="<div class='jr-row'><div style='flex:1;min-width:140px;font-size:13.5px;font-weight:700'>"+jrEsc(g.nom)
@@ -4415,11 +4417,11 @@ function jrStavkaSave(){
   jrPost('/admin/jur-stavka-save',b,function(){jrSal();});}
 
 /* ---------- Mashqlar xaritasi ---------- */
-var JR_MAPDAY=0, JR_MAPNOM={};
+var JR_MAPDAY=0, JR_MAPBASE='', JR_MAPNOM={};
 function jrMapBack(){jrTab('map');}
 function jrMap(d){if(d!==undefined)JR_MAPDAY=d;jrLoad();
   jrGet('/admin/jur-exercises?day='+(JR_MAPDAY||''),function(j){
-  JR_MAPDAY=j.day;
+  JR_MAPDAY=j.day; JR_MAPBASE=j.boshlandi_iso||'';
   var h="<div style='display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:12px'>"
    +"<div style='flex:1;min-width:200px'><b style='font-size:17px'>"
    +(j.sana?jrEsc(j.sana):(j.day+"-kun"))+"</b>"
@@ -4465,9 +4467,22 @@ function jrMap(d){if(d!==undefined)JR_MAPDAY=d;jrLoad();
        +"<span class='muted' style='font-size:12px'>"+s.ok+" / "+s.bor+"</span>"
        +jrBar(s.foiz,jrPc(s.foiz))+"<span style='font-weight:700;color:"+jrPc(s.foiz)+";width:44px;text-align:right'>"+s.foiz+"%</span></div>";});
     h+="</div>";}
+  if(j.owner){
+    h+="<div class='section' style='margin-top:12px'>"
+     +"<div style='font-weight:800;font-size:15px;margin-bottom:4px'>Kurs boshlanish sanasi</div>"
+     +"<div class='hint' style='margin-bottom:10px'>1-kun shu sanadan boshlanadi. O\u2019zgartirsangiz hamma kunlarning sanasi suriladi.</div>"
+     +"<div style='display:flex;gap:8px;flex-wrap:wrap;align-items:center'>"
+     +"<input type='date' id='jm_start' value='"+jrEsc(j.boshlandi_iso||'')+"' style='width:auto'>"
+     +"<button class='jb on' onclick='jrStartSave()'>Saqlash</button>"
+     +"<span class='muted' style='font-size:12.5px'>hozir: "+jrEsc(j.boshlandi||'belgilanmagan')+"</span></div></div>";}
   h+="<div class='hint' style='margin-top:10px'>Ma'lumot ilovadan avtomatik keladi \u2014 o'quvchi mashqni tugatganda yoziladi. "
    +"Ustoz hech narsa belgilamaydi.</div>";
   jrWrap(h);});}
+function jrStartSave(){
+  var v=(document.getElementById('jm_start')||{}).value||'';
+  if(!v){alert('Sana tanlang');return;}
+  jrPost('/admin/jur-course-start',{sana:v,eski:JR_MAPBASE||''},function(r){
+    jrMap(JR_MAPDAY||0);});}
 function jrStudMap(uid){var nom=JR_MAPNOM[uid]||('ID '+uid);jrLoad();
   jrGet('/admin/jur-student-exercises?uid='+uid,function(j){
   var h="<button class='backbtn' onclick='jrMapBack()'>\u2190 Mashqlar xaritasi</button>"
@@ -4665,8 +4680,7 @@ function jrStudRender(j,groups,curs){var s=j.student,p=jrPct(s);
     h+=jlock('Holati',jrEsc((JR_ST[s.status]||['—'])[0]))
      +jlock('Guruhi',jrEsc(s.group||'individual'))
      +jlock('Kuratori',jrEsc(s.teacher||'—'))
-     +jlock('Ilovaga ruxsat',(s.course_start?((s.open_day||1)+'-kungacha ochiq'):'hamma kun ochiq'))
-     +jlock('To\u2019lov',((j.payments||[]).length?((j.payments[j.payments.length-1].month)+'-oy \u00b7 '+jrEsc(j.payments[j.payments.length-1].status)):'yozilmagan'));
+     +jlock('Ilovaga ruxsat',(s.course_start?((s.open_day||1)+'-kungacha ochiq'):'hamma kun ochiq'));
     h+="</div>";
   }
 
@@ -6109,7 +6123,7 @@ def jur_group_one():
         "max": int(g.get("max_students") or 8), "status": g.get("status") or "active",
         "start": _jd(g.get("start_date")), "schedule": sch},
         "members": mem, "lessons": dars, "grid": grid,
-        "stavka": (kur_stavka()["stavka"] if jur_scope() is None else 0)}
+        "stavka": kur_stavka()["stavka"]}
 
 
 @flask_app.route("/admin/jur-group-save", methods=["POST"])
@@ -6393,9 +6407,35 @@ def jur_exercises():
     return {"ok": True, "day": day, "kind": kind, "kind_name": kun_nomi,
             "sana": (jur_sana(asos + timedelta(days=day - 1), True) if asos else ""),
             "boshlandi": (jur_sana(asos, True) if asos else ""),
+            "boshlandi_iso": (str(asos) if asos else ""),
+            "owner": (jur_scope() is None),
             "kunlar": kunlar,
             "cards": [{"k": k, "nom": JUR_CARD_NAME.get(k, k)} for k in kartalar],
             "rows": qatorlar, "stats": stat}
+
+
+@flask_app.route("/admin/jur-course-start", methods=["POST"])
+def jur_course_start():
+    """Kursning 1-kuni qaysi sanadan boshlanishini o'zgartirish."""
+    check_owner()
+    d = request.json or {}
+    try:
+        yangi = datetime.strptime((d.get("sana") or "")[:10], "%Y-%m-%d").date()
+    except Exception:
+        return {"ok": False, "error": "sana noto'g'ri"}, 400
+    eski = (d.get("eski") or "").strip()[:10]
+    studs = jur_fetch_students()
+    uids = [x["uid"] for x in studs] or [-1]
+    conn = get_conn(); cur = conn.cursor()
+    if eski:
+        cur.execute("""UPDATE users SET course_start=%s
+            WHERE user_id = ANY(%s) AND course_start=%s""", (yangi, uids, eski))
+    else:
+        cur.execute("""UPDATE users SET course_start=%s
+            WHERE user_id = ANY(%s) AND course_start IS NOT NULL""", (yangi, uids))
+    n = cur.rowcount
+    conn.commit(); cur.close(); conn.close()
+    return {"ok": True, "soni": n, "sana": str(yangi)}
 
 
 @flask_app.route("/admin/jur-student-exercises")
@@ -6463,8 +6503,8 @@ def _kirdi(st):
 @flask_app.route("/admin/jur-salary")
 def jur_salary():
     """Haftalik kurator hisobi. Davomatda o'quvchi 'kirdi' belgilansa,
-    o'sha dars uchun kuratorga stavka yoziladi. Faqat egasi ko'radi."""
-    check_owner()
+    o'sha dars uchun kuratorga stavka yoziladi. Kurator faqat o'zinikini ko'radi."""
+    jur_check()
     try:
         off = int(request.args.get("w") or 0)
     except Exception:
@@ -6912,6 +6952,8 @@ def jur_student():
     cur.close(); conn.close()
     s["course_start"] = _jd(cs)
     s["open_day"] = drip_max_day({"course_start": cs})
+    if jur_scope() is not None:
+        pay = []
     return {"ok": True, "student": s, "lessons": dars, "payments": pay,
             "history": tar, "written": yoz}
 

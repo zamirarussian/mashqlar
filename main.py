@@ -3034,9 +3034,20 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
 .jr-r3{display:flex;flex-wrap:wrap;gap:12px;}
 .jr-r3>div{flex:1 1 200px;min-width:0;}
 .jr-sum{background:var(--soft);border-radius:11px;padding:9px 13px;font-size:13px;margin-bottom:10px;}
-.jr-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px;}
-.jr-tab{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:999px;padding:9px 15px;font-size:12.5px;font-weight:650;cursor:pointer;font-family:inherit;}
-.jr-tab.on{background:#2f63ee;border-color:#2f63ee;color:#fff;}
+.jr-wrap{display:flex;gap:22px;align-items:flex-start;}
+.jr-tabs{flex:0 0 214px;width:214px;display:flex;flex-direction:column;gap:3px;margin:0;}
+.jr-ttl{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0 12px 8px;}
+#jr-body{flex:1;min-width:0;}
+.jr-tab{border:1px solid transparent;background:transparent;color:var(--muted);border-radius:10px;padding:10px 13px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;text-align:left;width:100%;}
+.jr-tab:hover{background:var(--card);}
+.jr-tab.on{background:var(--card);border-color:#cfdcf7;color:#2f63ee;font-weight:750;}
+@media(max-width:900px){.jr-wrap{flex-direction:column;}.jr-tabs{flex:none;width:100%;flex-direction:row;flex-wrap:wrap;margin-bottom:12px;}.jr-tabs .jr-tab{width:auto;}.jr-ttl{display:none;}}
+.jr-kur{border-top:1px solid var(--border);padding:12px 0;}
+.jr-kur:first-of-type{border-top:0;}
+.jr-gr{display:flex;align-items:center;gap:12px;padding:8px 0 8px 48px;flex-wrap:wrap;}
+.jr-money{font-weight:800;font-size:14.5px;white-space:nowrap;}
+.jr-red{color:#d43a3a;}
+.jr-inp{width:120px;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;font-size:13px;}
 .jb{display:inline-block;padding:8px 14px;border-radius:11px;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:12.5px;font-weight:650;cursor:pointer;font-family:inherit;}
 .jb:hover{filter:brightness(1.08);}
 .jb.on{background:#2f63ee;border-color:#2f63ee;color:#fff;}
@@ -3348,8 +3359,11 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
   </div>
   <div class="panel" id="p-jurnal">
     <h1>📋 O'quvchilar jurnali</h1>
+    <div class="jr-wrap">
     <div class="jr-tabs" id="jr-tabs">
-      <button class="jr-tab on" data-jt="kur" onclick="jrTab('kur')">Kuratorlar</button>
+      <div class="jr-ttl">Bo'limlar</div>
+      <button class="jr-tab on" data-jt="dash" onclick="jrTab('dash')">Umumiy</button>
+      <button class="jr-tab" data-jt="kur" onclick="jrTab('kur')">Kuratorlar</button>
       <button class="jr-tab" data-jt="over" onclick="jrTab('over')">O'quvchilar</button>
       <button class="jr-tab" data-jt="groups" onclick="jrTab('groups')">Guruhlar</button>
       <button class="jr-tab" data-jt="cal" onclick="jrTab('cal')">Kalendar</button>
@@ -3357,8 +3371,10 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
       <button class="jr-tab" data-jt="map" onclick="jrTab('map')">Mashqlar xaritasi</button>
       <button class="jr-tab" data-jt="att" onclick="jrTab('att')">Davomat</button>
       <button class="jr-tab" data-jt="pay" onclick="jrTab('pay')">To'lov va holat</button>
+      <button class="jr-tab" data-jt="sal" onclick="jrTab('sal')">Kurator hisobi</button>
     </div>
     <div id="jr-body"><div class="muted" style="padding:14px">Yuklanmoqda…</div></div>
+    </div>
   </div>
   <div class="panel" id="p-broadcast">
     <h1>Xabar yuborish (hammaga)</h1>
@@ -3814,8 +3830,9 @@ function jrKurDel(u){
 function jrTab(t){JR.tab=t;JR.gid=null;JR.uid=null;JR.form=null;
   document.querySelectorAll('.jr-tab').forEach(function(b){b.classList.toggle('on',b.dataset.jt===t);});
   jrLoad();
-  if(t==='kur')jrKur();else if(t==='over')jrOver();else if(t==='groups')jrGroups();else if(t==='cal')jrCal();
-  else if(t==='res')jrRes();else if(t==='map')jrMap();else if(t==='att')jrAtt();else jrPay();}
+  if(t==='dash')jrDash();else if(t==='kur')jrKur();else if(t==='over')jrOver();
+  else if(t==='groups')jrGroups();else if(t==='cal')jrCal();else if(t==='res')jrRes();
+  else if(t==='map')jrMap();else if(t==='att')jrAtt();else if(t==='sal')jrSal();else jrPay();}
 function loadJurnal(){jrTab(JR.tab||(ROLE==='owner'?'kur':'over'));}
 function jrBack(){jrTab(JR.tab);}
 
@@ -4092,6 +4109,97 @@ function jrRes(){jrGet('/admin/jur-results',function(j){
      +"<td class='c' style='font-weight:700'>"+(x.yozma===null?'—':x.yozma)+"</td>"
      +"<td class='muted' style='font-size:12px'>"+jrEsc(x.last_seen||'—')+"</td></tr>";});
   jrWrap(h+"</tbody></table></div><div class='hint' style='margin-top:10px'>Bu jadval ilovadan avtomatik olinadi — ustoz hech narsa kiritmaydi.</div>");});}
+
+/* ---------- Umumiy dashboard va kurator hisobi ---------- */
+function jrSum(n){n=Math.round(n||0);var s=String(n),o='',c=0;
+  for(var i=s.length-1;i>=0;i--){o=s.charAt(i)+o;c++;if(c%3===0&&i>0)o=' '+o;}return o;}
+function jrDavChip(p){if(p===null||p===undefined)return "<span class='muted' style='font-size:12.5px'>dars yo'q</span>";
+  return "<b style='color:"+jrPc(p)+";font-size:15px'>"+p+"%</b>";}
+
+function jrDash(){jrLoad();jrGet('/admin/jur-dashboard',function(j){
+  var st=j.stats||{};
+  var h="<div class='jr-stats'>"
+   +jrStat(st.oquvchi||0,'o\u2019quvchi','')
+   +jrStat(st.guruh||0,'guruh','#2f63ee')
+   +jrStat((st.davomat===null||st.davomat===undefined)?'\u2014':(st.davomat+'%'),'davomat \u00b7 shu oy',jrPc(st.davomat||0))
+   +jrStat(jrSum(st.hafta_summa||0),'so\u2019m \u00b7 kuratorlarga shu hafta','#2f63ee')
+   +"</div>";
+  h+="<div class='section'><div style='display:flex;align-items:center;gap:12px;margin-bottom:6px'>"
+   +"<div style='flex:1;min-width:0;font-weight:800;font-size:15px'>Kuratorlar va guruhlari</div>"
+   +"<span class='muted' style='font-size:12px'>davomat: "+jrEsc(j.oy||'')+"</span></div>";
+  if(!(j.rows||[]).length)h+="<div class='hint'>Hali kurator qo\u2019shilmagan. Kuratorlar bo\u2019limidan qo\u2019shing.</div>";
+  (j.rows||[]).forEach(function(k){
+    h+="<div class='jr-kur'><div style='display:flex;align-items:center;gap:12px;flex-wrap:wrap'>"
+     +"<div class='jr-av'>"+jrEsc((k.kurator||'?').charAt(0).toUpperCase())+"</div>"
+     +"<div style='flex:1;min-width:150px'><div style='font-weight:750;font-size:14.5px'>"+jrEsc(k.kurator)+"</div>"
+     +"<div class='muted' style='font-size:11.5px'>"+(k.oquvchi||0)+" o\u2019quvchi \u00b7 "+((k.guruhlar||[]).length)+" guruh"
+     +(k.kelmadi?(" \u00b7 <b class='jr-red'>"+k.kelmadi+" marta kelmagan</b>"):"")+"</div></div>"
+     +jrBar(k.davomat||0,jrPc(k.davomat||0))+jrDavChip(k.davomat)
+     +"<div style='width:132px;text-align:right'><div class='jr-money' style='color:#2f63ee'>"+jrSum(k.hafta_summa)+"</div>"
+     +"<div class='muted' style='font-size:11px'>so\u2019m \u00b7 shu hafta</div></div></div>";
+    (k.guruhlar||[]).forEach(function(g){
+      h+="<div class='jr-gr'><div style='flex:1;min-width:140px;font-size:13px;font-weight:650'>"+jrEsc(g.nom)
+       +(g.level?(" <span class='muted' style='font-weight:500'>\u00b7 "+jrEsc(g.level)+"</span>"):"")
+       +"</div><span class='muted' style='font-size:12px;width:76px'>"+(g.oquvchi||0)+" o\u2019quvchi</span>"
+       +jrBar(g.davomat||0,jrPc(g.davomat||0))+jrDavChip(g.davomat)
+       +"<span class='muted' style='font-size:12px;width:132px;text-align:right'>"+jrSum(g.oy_summa)+" so\u2019m / oy</span></div>";
+    });
+    h+="</div>";
+  });
+  h+="</div>";
+  if(j.yetim)h+="<div class='hint'>"+j.yetim+" ta o\u2019quvchi hech bir kuratorga biriktirilmagan \u2014 ularning darslari hisobga kirmaydi.</div>";
+  jrWrap(h);});}
+
+var JR_SALW=0;
+function jrSal(w){if(w!==undefined)JR_SALW=w;jrLoad();
+  jrGet('/admin/jur-salary?w='+JR_SALW,function(j){
+  var h="<div style='display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:12px'>"
+   +"<div style='flex:1;min-width:0'><b style='font-size:17px'>"+jrEsc(j.from)+" \u2014 "+jrEsc(j.to)+"</b></div>"
+   +"<button class='jb' onclick='jrSal("+(JR_SALW-1)+")'>\u2039 oldingi hafta</button>"
+   +"<button class='jb' onclick='jrSal(0)'>Bu hafta</button>"
+   +"<button class='jb' onclick='jrSal("+(JR_SALW+1)+")'>keyingi \u203a</button></div>";
+  h+="<div class='jr-stats'>"
+   +jrStat(jrSum(j.jami||0),'so\u2019m \u00b7 shu hafta jami','#2f63ee')
+   +jrStat(j.jami_dars||0,'dars \u00b7 o\u2019quvchi kirgan','')
+   +jrStat(jrSum(j.stavka||0),'so\u2019m \u00b7 bir dars, bir o\u2019quvchi','')
+   +"</div>";
+  h+="<div class='section'>";
+  if(!(j.rows||[]).length)h+="<div class='hint'>Bu haftada davomat belgilanmagan. Davomat bo\u2019limida dars yozilsa, hisob avtomatik chiqadi.</div>";
+  (j.rows||[]).forEach(function(k){
+    h+="<div class='jr-kur'><div style='display:flex;align-items:center;gap:12px;flex-wrap:wrap'>"
+     +"<div class='jr-av'>"+jrEsc((k.kurator||'?').charAt(0).toUpperCase())+"</div>"
+     +"<div style='flex:1;min-width:150px'><div style='font-weight:750;font-size:14.5px'>"+jrEsc(k.kurator)+"</div>"
+     +"<div class='muted' style='font-size:11.5px'>"+jrEsc(k.guruh)+" \u00b7 "+k.oquvchi+" o\u2019quvchi \u00b7 "
+     +k.kirdi+" dars kirdi"+(k.kelmadi?(" \u00b7 <b class='jr-red'>"+k.kelmadi+" kelmadi</b>"):"")+"</div></div>"
+     +"<div class='jr-money' style='color:#2f63ee'>"+jrSum(k.summa)+" so\u2019m</div></div>"
+     +"<div style='display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 0 48px'>";
+    (k.royxat||[]).forEach(function(r){
+      h+=jrChip(jrEsc(r.nom)+' \u00b7 '+r.dars+' dars \u00b7 '+jrSum(r.summa),'#eef3ff','#2f63ee');});
+    h+="</div></div>";
+  });
+  h+="</div>";
+  if(j.owner){
+    h+="<div class='section'><div style='font-weight:800;font-size:15px;margin-bottom:4px'>Stavka</div>"
+     +"<div class='muted' style='font-size:12.5px;margin-bottom:12px'>Kurs narxi \u00f7 dars soni \u00d7 foiz = bir dars uchun summa</div>"
+     +"<div style='display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end'>"
+     +"<div><div class='muted' style='font-size:11.5px;margin-bottom:4px'>Kurs narxi</div>"
+     +"<input class='jr-inp' id='svNarx' value='"+(j.narx||0)+"'></div>"
+     +"<div><div class='muted' style='font-size:11.5px;margin-bottom:4px'>Dars soni</div>"
+     +"<input class='jr-inp' id='svDars' style='width:80px' value='"+(j.dars_soni||0)+"'></div>"
+     +"<div><div class='muted' style='font-size:11.5px;margin-bottom:4px'>Kurator foizi</div>"
+     +"<input class='jr-inp' id='svFoiz' style='width:80px' value='"+(j.foiz||0)+"'></div>"
+     +"<button class='jb on' onclick='jrStavkaSave()'>Saqlash</button>"
+     +"<span class='muted' style='font-size:12.5px'>Hozir: <b>"+jrSum(j.stavka)+" so\u2019m</b> har dars, har o\u2019quvchi</span>"
+     +"</div></div>";
+  }
+  h+="<div class='hint'>Davomatda o\u2019quvchi <b>kirdi</b> yoki <b>kechikdi</b> deb belgilansa, o\u2019sha dars uchun kuratorga stavka avtomatik yoziladi. <b>Kelmadi</b> bo\u2019lsa \u2014 yozilmaydi.</div>";
+  jrWrap(h);});}
+
+function jrStavkaSave(){
+  var b={narx:document.getElementById('svNarx').value,
+         dars:document.getElementById('svDars').value,
+         foiz:document.getElementById('svFoiz').value};
+  jrPost('/admin/jur-stavka-save',b,function(){jrSal();});}
 
 /* ---------- Mashqlar xaritasi ---------- */
 var JR_MAPDAY=0, JR_MAPNOM={};
@@ -6016,6 +6124,183 @@ def jur_student_exercises():
 def jur_results():
     jur_check()
     return {"ok": True, "students": jur_fetch_students()}
+
+
+def kur_stavka():
+    """Kuratorga bir dars, bir o'quvchi uchun to'lanadigan summa."""
+    def _f(k, d):
+        try:
+            v = float(str(get_setting(k) or "").replace(" ", "") or d)
+            return v if v > 0 else d
+        except Exception:
+            return d
+    narx = _f("kurs_narx", 1149000.0)
+    dars = int(_f("kurs_dars", 16.0)) or 16
+    foiz = _f("kurator_foiz", 25.0)
+    if dars < 1:
+        dars = 16
+    return {"stavka": int(round(narx / dars * foiz / 100.0)),
+            "narx": int(narx), "dars": dars, "foiz": foiz}
+
+
+def _hafta(off):
+    b = datetime.now(TASHKENT_TZ).date() + timedelta(days=int(off) * 7)
+    bosh = b - timedelta(days=b.weekday())
+    return bosh, bosh + timedelta(days=6)
+
+
+def _kirdi(st):
+    return st in ("done", "late")
+
+
+@flask_app.route("/admin/jur-salary")
+def jur_salary():
+    """Haftalik kurator hisobi. Davomatda o'quvchi 'kirdi' belgilansa,
+    o'sha dars uchun kuratorga stavka yoziladi."""
+    jur_check()
+    try:
+        off = int(request.args.get("w") or 0)
+    except Exception:
+        off = 0
+    bosh, oxir = _hafta(off)
+    s = kur_stavka()
+    studs = jur_fetch_students()
+    uids = [x["uid"] for x in studs] or [-1]
+    tu = dict((x["uid"], x["teacher"] or "") for x in studs)
+    nom = dict((x["uid"], x["name"]) for x in studs)
+    grp = dict((x["uid"], x["group"] or "") for x in studs)
+    conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("""SELECT user_id, COALESCE(status,'done') AS status FROM lessons
+        WHERE user_id = ANY(%s) AND lesson_date BETWEEN %s AND %s""", (uids, bosh, oxir))
+    rows = cur.fetchall(); cur.close(); conn.close()
+    by = {}
+    for r in rows:
+        k = tu.get(r["user_id"], "") or "\u2014"
+        d = by.setdefault(k, {"kirdi": 0, "kelmadi": 0, "guruh": set(), "royxat": {}})
+        g = grp.get(r["user_id"], "")
+        if g:
+            d["guruh"].add(g)
+        if _kirdi(r["status"]):
+            d["kirdi"] += 1
+            d["royxat"][r["user_id"]] = d["royxat"].get(r["user_id"], 0) + 1
+        else:
+            d["kelmadi"] += 1
+    out = []
+    for k, d in by.items():
+        out.append({"kurator": k,
+                    "guruh": ", ".join(sorted(d["guruh"])) or "individual",
+                    "oquvchi": len(d["royxat"]),
+                    "kirdi": d["kirdi"], "kelmadi": d["kelmadi"],
+                    "summa": d["kirdi"] * s["stavka"],
+                    "royxat": [{"nom": nom.get(u, str(u)), "dars": c, "summa": c * s["stavka"]}
+                               for u, c in sorted(d["royxat"].items(), key=lambda x: -x[1])]})
+    out.sort(key=lambda x: -x["summa"])
+    return {"ok": True, "from": str(bosh), "to": str(oxir), "offset": off,
+            "stavka": s["stavka"], "narx": s["narx"], "dars_soni": s["dars"],
+            "foiz": s["foiz"], "rows": out,
+            "jami": sum(x["summa"] for x in out),
+            "jami_dars": sum(x["kirdi"] for x in out),
+            "owner": (jur_scope() is None)}
+
+
+@flask_app.route("/admin/jur-stavka-save", methods=["POST"])
+def jur_stavka_save():
+    check_owner()
+    d = request.json or {}
+    for k, key in (("narx", "kurs_narx"), ("dars", "kurs_dars"), ("foiz", "kurator_foiz")):
+        v = str(d.get(k, "")).replace(" ", "").strip()
+        if v:
+            set_setting(key, v)
+    return kur_stavka()
+
+
+@flask_app.route("/admin/jur-dashboard")
+def jur_dashboard():
+    """Umumiy ko'rinish: kuratorlar, guruhlari, davomat foizi va hisobi."""
+    jur_check()
+    sc = jur_scope()
+    s = kur_stavka()
+    studs = jur_fetch_students()
+    uids = [x["uid"] for x in studs] or [-1]
+    bugun = datetime.now(TASHKENT_TZ).date()
+    oy_bosh = bugun.replace(day=1)
+    hb, ho = _hafta(0)
+    conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("""SELECT user_id, lesson_date, COALESCE(status,'done') AS status
+        FROM lessons WHERE user_id = ANY(%s) AND lesson_date >= %s""", (uids, oy_bosh))
+    les = cur.fetchall()
+    if sc is None:
+        cur.execute("SELECT username FROM admins WHERE role IN ('teacher','jurnal') ORDER BY username")
+        kurlar = [x["username"] for x in cur.fetchall()]
+    else:
+        kurlar = [sc]
+    cur.execute("""SELECT name, curator, COALESCE(level,'') AS level FROM groups
+        WHERE COALESCE(status,'active')='active' ORDER BY name""")
+    grs = [dict(x) for x in cur.fetchall()]
+    cur.close(); conn.close()
+
+    oy = {}
+    haf = {}
+    for r in les:
+        u = r["user_id"]
+        a = oy.setdefault(u, [0, 0])
+        a[1] += 1
+        if _kirdi(r["status"]):
+            a[0] += 1
+            d = r["lesson_date"]
+            if hasattr(d, "date"):
+                d = d.date()
+            if d and hb <= d <= ho:
+                haf[u] = haf.get(u, 0) + 1
+
+    def blok(lst):
+        kirdi = sum(oy.get(x["uid"], [0, 0])[0] for x in lst)
+        jami = sum(oy.get(x["uid"], [0, 0])[1] for x in lst)
+        hafta = sum(haf.get(x["uid"], 0) for x in lst)
+        return {"oquvchi": len(lst), "kirdi": kirdi, "kelmadi": jami - kirdi,
+                "davomat": (round(kirdi * 100.0 / jami) if jami else None),
+                "hafta_summa": hafta * s["stavka"], "oy_summa": kirdi * s["stavka"]}
+
+    byk = dict((k, []) for k in kurlar)
+    yetim = []
+    for st in studs:
+        if st["teacher"] and st["teacher"] in byk:
+            byk[st["teacher"]].append(st)
+        else:
+            yetim.append(st)
+
+    out = []
+    for k in kurlar:
+        lst = byk.get(k) or []
+        o = blok(lst)
+        o["kurator"] = k
+        gl = []
+        for g in grs:
+            if g["curator"] != k:
+                continue
+            sub = [x for x in lst if (x["group"] or "") == g["name"]]
+            gb = blok(sub)
+            gb["nom"] = g["name"]
+            gb["level"] = g["level"]
+            gl.append(gb)
+        qolgan = [x for x in lst if not any(x["group"] == g["nom"] for g in gl)]
+        if qolgan:
+            gb = blok(qolgan)
+            gb["nom"] = "individual"
+            gb["level"] = ""
+            gl.append(gb)
+        o["guruhlar"] = gl
+        out.append(o)
+    out.sort(key=lambda x: -(x["davomat"] if x["davomat"] is not None else -1))
+
+    umum = blok(studs)
+    return {"ok": True, "stavka": s["stavka"], "oy": oy_bosh.strftime("%Y-%m"),
+            "hafta_from": str(hb), "hafta_to": str(ho),
+            "stats": {"oquvchi": len(studs), "guruh": len(grs),
+                      "kurator": len(kurlar), "davomat": umum["davomat"],
+                      "kelmadi": umum["kelmadi"],
+                      "hafta_summa": umum["hafta_summa"], "oy_summa": umum["oy_summa"]},
+            "rows": out, "yetim": len(yetim)}
 
 
 @flask_app.route("/admin/jur-attendance")

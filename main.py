@@ -3833,7 +3833,7 @@ function jrTab(t){JR.tab=t;JR.gid=null;JR.uid=null;JR.form=null;
   if(t==='dash')jrDash();else if(t==='kur')jrKur();else if(t==='over')jrOver();
   else if(t==='groups')jrGroups();else if(t==='cal')jrCal();else if(t==='res')jrRes();
   else if(t==='map')jrMap();else if(t==='att')jrAtt();else if(t==='sal')jrSal();else jrPay();}
-function loadJurnal(){jrTab(JR.tab||(ROLE==='owner'?'kur':'over'));}
+function loadJurnal(){jrTab(JR.tab||'dash');}
 function jrBack(){jrTab(JR.tab);}
 
 /* ---------- 1. Kuratorlar va o'quvchilar ---------- */

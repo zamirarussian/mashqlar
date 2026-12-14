@@ -2901,6 +2901,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .nav-item:hover{background:var(--soft);}
 .nav-item.active{background:var(--acc);color:#fff;font-weight:600;}
 .side-bottom{margin-top:18px;border-top:1px solid var(--border);padding-top:14px;}
+.navtog{position:fixed;top:12px;left:198px;z-index:60;background:var(--card);border:1px solid var(--border);
+  border-radius:9px;width:28px;height:28px;padding:0;color:var(--muted);font-size:14px;line-height:1;
+  cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;}
+.navtog:hover{color:var(--text);}
+body.navhid .sidebar{display:none;}
+body.navhid .navtog{left:12px;}
+body.navhid .main{max-width:1460px;padding-left:52px;}
+@media(max-width:760px){.navtog{display:none;}}
 /* MAIN */
 .main{flex:1;padding:28px 32px;max-width:920px;}
 .topbar{display:none;}
@@ -3086,8 +3094,20 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
 .jr-g{padding:14px 16px;}
 @media(max-width:900px){.jr-week{grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style></head><body>
-<script>(function(){var t='dark';try{t=localStorage.getItem('admin_theme')||'dark';}catch(e){}if(t==='light')document.body.classList.add('light');})();</script>
+<script>(function(){var t='dark';try{t=localStorage.getItem('admin_theme')||'dark';}catch(e){}if(t==='light')document.body.classList.add('light');
+var n='0';try{n=localStorage.getItem('admin_nav')||'0';}catch(e){}if(n==='1')document.body.classList.add('navhid');})();
+function togNav(){var b=document.body;b.classList.toggle('navhid');
+  var on=b.classList.contains('navhid');
+  try{localStorage.setItem('admin_nav',on?'1':'0');}catch(e){}
+  var t=document.getElementById('navtog');
+  if(t){t.innerHTML=on?'\u00bb':'\u00ab';t.title=on?'Menyuni ochish':'Menyuni yashirish';
+    t.setAttribute('aria-label',t.title);}}
+document.addEventListener('DOMContentLoaded',function(){
+  var t=document.getElementById('navtog');
+  if(t&&document.body.classList.contains('navhid')){t.innerHTML='\u00bb';t.title='Menyuni ochish';
+    t.setAttribute('aria-label',t.title);}});</script>
 
+<button class="navtog" id="navtog" onclick="togNav()" title="Menyuni yashirish" aria-label="Menyuni yashirish">&#171;</button>
 <div class="sidebar" id="sidebar">
   <div class="brand">Zamira Russian</div>
   <div class="brand-sub">Adminka</div>
@@ -3836,6 +3856,10 @@ function jrTab(t){JR.tab=t;JR.gid=null;JR.uid=null;JR.form=null;
 var JR_OWN_TABS=['kur','groups','pay'];
 function jrMenuRole(){
   if(typeof ROLE==='undefined'||ROLE==='owner')return;
+  var sb=document.querySelector('.jr-tab[data-jt=sal]');
+  if(sb)sb.textContent='Mening hisobim';
+  var db=document.querySelector('.jr-tab[data-jt=dash]');
+  if(db)db.textContent='Mening guruhim';
   JR_OWN_TABS.forEach(function(k){
     var b=document.querySelector('.jr-tab[data-jt='+k+']');
     if(b&&b.parentNode)b.parentNode.removeChild(b);});
@@ -4043,8 +4067,12 @@ function jrGLesson(gid){jrLoad();jrGet('/admin/jur-group?id='+gid,function(j){
    +"<div class='section' style='margin-bottom:12px'><div style='display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px'>"
    +"<div style='font-weight:800;font-size:15px;flex:1;min-width:0'>Davomat</div>"
    +"<button class='jb' onclick='jrAllDone()'>Hammasi keldi</button></div><div id='jl_rows'></div></div>"
+   +"<div class='section' style='margin-bottom:12px'><div style='display:flex;align-items:center;gap:14px;flex-wrap:wrap'>"
+   +"<div style='flex:1;min-width:180px'><div id='jl_xul' style='font-weight:750;font-size:13.5px'></div>"
+   +"<div class='muted' style='font-size:12px' id='jl_izoh'></div></div>"
+   +"<div id='jl_pul' style='font-size:20px;font-weight:800;color:#2f63ee'></div></div></div>"
    +"<button class='act' onclick='jrLSave()'>"+m.length+" o'quvchiga saqlash</button>";
-  jrWrap(h);JR.mem=m;jrLRows();});}
+  jrWrap(h);JR.mem=m;JR.stavka=j.stavka||0;jrLRows();});}
 function jrLRows(){var h='';
   (JR.mem||[]).forEach(function(s){var r=JR.rows[s.uid];
     function b(v,t,c){var on=r.status===v;
@@ -4055,7 +4083,14 @@ function jrLRows(){var h='';
      +"<div style='display:flex;gap:6px;flex-wrap:wrap'>"+b('done','Keldi','#25c274')+b('late','Kechikdi','#f0a922')+b('missed','Kelmadi','#c0392b')+b('skip','Yozmaslik','#5a6378')+"</div>"
      +"<input placeholder='shaxsiy izoh…' value=\\""+jrEsc(r.note)+"\\" oninput='jrNt("+s.uid+",this.value)' style='flex:1 1 180px;min-width:0'>"
      +"</div>";});
-  jrB('jl_rows',h);}
+  jrB('jl_rows',h);
+  var nd=0,nl=0,nm=0,ns=0;
+  (JR.mem||[]).forEach(function(s){var v=JR.rows[s.uid].status;
+    if(v==='done')nd++;else if(v==='late')nl++;else if(v==='missed')nm++;else ns++;});
+  var kir=nd+nl, st=JR.stavka||0;
+  jrB('jl_xul',nd+" keldi \u00b7 "+nl+" kechikdi \u00b7 "+nm+" kelmadi"+(ns?(" \u00b7 "+ns+" yozilmaydi"):""));
+  jrB('jl_izoh',kir+" o\u2019quvchi \u00d7 "+jrSum(st)+" so\u2019m \u2014 kurator hisobiga yoziladi");
+  jrB('jl_pul',jrSum(kir*st)+" so\u2019m");}
 function jrSt(u,v){JR.rows[u].status=v;jrLRows();}
 function jrNt(u,v){JR.rows[u].note=v;}
 function jrAllDone(){Object.keys(JR.rows).forEach(function(u){JR.rows[u].status='done';});jrLRows();}
@@ -4104,18 +4139,47 @@ function jrRes(){jrGet('/admin/jur-results',function(j){
    +jrStat((s.length?Math.round(s.reduce(function(a,b){return a+jrPct(b);},0)/s.length):0)+'%','o’rtacha mashq','#0e8a73')
    +jrStat((ap.length?(Math.round(ap.reduce(function(a,b){return a+b.yozma;},0)/ap.length*10)/10):'—'),'o’rtacha yozma ball','#1f54e0')
    +jrStat(s.filter(function(x){return !x.streak;}).length,'streak uzilgan','#c0392b')+"</div>";
-  h+="<div class='jr-tw'><table class='jr-t'><thead><tr><th>O'quvchi</th><th>Kurator</th><th>Guruh</th><th class='c'>Daraja</th><th class='c'>Kun</th><th class='c'>Streak</th><th class='c'>So'z/mashq</th><th>Mashqlar</th><th class='c'>Yozma</th><th>Oxirgi faollik</th></tr></thead><tbody>";
-  s.forEach(function(x){var p=jrPct(x);
-    h+="<tr><td><b>"+jrEsc(x.name)+"</b></td><td class='muted' style='font-size:12px'>"+jrEsc(x.teacher||'—')+"</td>"
-     +"<td style='font-size:12px'>"+jrEsc(x.group||'individual')+"</td>"
-     +"<td class='c' style='font-size:12px'>"+jrEsc(x.level||'—')+"</td>"
-     +"<td class='c'><b>"+(x.app_day||'—')+"</b></td>"
-     +"<td class='c' style='color:"+(x.streak?'#0e8a73':'#c0392b')+";font-weight:700'>"+(x.streak||0)+"</td>"
-     +"<td class='c' style='font-size:12px'>"+x.ex_done+"</td>"
-     +"<td>"+jrBar(p,jrPc(p))+" <span style='font-size:12px;font-weight:700;color:"+jrPc(p)+"'>"+p+"%</span></td>"
-     +"<td class='c' style='font-weight:700'>"+(x.yozma===null?'—':x.yozma)+"</td>"
-     +"<td class='muted' style='font-size:12px'>"+jrEsc(x.last_seen||'—')+"</td></tr>";});
-  jrWrap(h+"</tbody></table></div><div class='hint' style='margin-top:10px'>Bu jadval ilovadan avtomatik olinadi — ustoz hech narsa kiritmaydi.</div>");});}
+  var gr=jrGroupBy(s);
+  if(!gr.length)h+="<div class='hint'>Hali o’quvchi yo’q.</div>";
+  gr.forEach(function(g){
+    var pm=g.list.length?Math.round(g.list.reduce(function(a,b){return a+jrPct(b);},0)/g.list.length):0;
+    h+=jrGHead(g,"<span style='font-size:12.5px;font-weight:700;color:"+jrPc(pm)+"'>o’rtacha mashq "+pm+"%</span>");
+    h+="<div class='jr-tw'><table class='jr-t'><thead><tr><th>O'quvchi</th><th class='c'>Daraja</th><th class='c'>Kun</th><th class='c'>Streak</th><th class='c'>So'z/mashq</th><th>Mashqlar</th><th class='c'>Yozma</th><th>Oxirgi faollik</th></tr></thead><tbody>";
+    g.list.forEach(function(x){var p=jrPct(x);
+      h+="<tr><td><b>"+jrEsc(x.name)+"</b></td>"
+       +"<td class='c' style='font-size:12px'>"+jrEsc(x.level||'—')+"</td>"
+       +"<td class='c'><b>"+(x.app_day||'—')+"</b></td>"
+       +"<td class='c' style='color:"+(x.streak?'#0e8a73':'#c0392b')+";font-weight:700'>"+(x.streak||0)+"</td>"
+       +"<td class='c' style='font-size:12px'>"+x.ex_done+"</td>"
+       +"<td>"+jrBar(p,jrPc(p))+" <span style='font-size:12px;font-weight:700;color:"+jrPc(p)+"'>"+p+"%</span></td>"
+       +"<td class='c' style='font-weight:700'>"+(x.yozma===null?'—':x.yozma)+"</td>"
+       +"<td class='muted' style='font-size:12px'>"+jrEsc(x.last_seen||'—')+"</td></tr>";});
+    h+="</tbody></table></div>";
+  });
+  jrWrap(h+"<div class='hint' style='margin-top:10px'>Bu jadval ilovadan avtomatik olinadi — ustoz hech narsa kiritmaydi.</div>");});}
+
+/* ---------- Guruh kesimi ---------- */
+function jrGroupBy(list){
+  var map={},order=[];
+  (list||[]).forEach(function(x){
+    var g=(x.group||x.guruh||'')||'__yoq__';
+    if(!map[g]){map[g]={nom:(g==='__yoq__'?'Guruhga qo\u2019shilmagan':g),kur:'',list:[]};order.push(g);}
+    var k=x.teacher||x.kurator||'';
+    if(k&&!map[g].kur)map[g].kur=k;
+    map[g].list.push(x);
+  });
+  order.sort(function(a,b){if(a==='__yoq__')return 1;if(b==='__yoq__')return -1;
+    return a<b?-1:(a>b?1:0);});
+  return order.map(function(g){return map[g];});
+}
+function jrGHead(g,ong){
+  return "<div style='display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0 8px;padding-top:4px'>"
+   +"<div style='font-weight:800;font-size:15.5px'>"+jrEsc(g.nom)+"</div>"
+   +"<span class='jr-pill'>"+g.list.length+" o\u2019quvchi</span>"
+   +(g.kur?("<span class='muted' style='font-size:12.5px'>kurator: <b>"+jrEsc(g.kur)+"</b></span>")
+          :"<span class='jr-red' style='font-size:12.5px;font-weight:650'>kurator biriktirilmagan</span>")
+   +"<div style='flex:1'></div>"+(ong||"")+"</div>";
+}
 
 /* ---------- Umumiy dashboard va kurator hisobi ---------- */
 function jrSum(n){n=Math.round(n||0);var s=String(n),o='',c=0;
@@ -4124,6 +4188,7 @@ function jrDavChip(p){if(p===null||p===undefined)return "<span class='muted' sty
   return "<b style='color:"+jrPc(p)+";font-size:15px'>"+p+"%</b>";}
 
 function jrDash(){jrLoad();jrGet('/admin/jur-dashboard',function(j){
+  if(j.men){jrDashKur(j);return;}
   var st=j.stats||{};
   var h="<div class='jr-stats'>"
    +jrStat(st.oquvchi||0,'o\u2019quvchi','')
@@ -4156,6 +4221,47 @@ function jrDash(){jrLoad();jrGet('/admin/jur-dashboard',function(j){
   h+="</div>";
   if(j.yetim)h+="<div class='hint'>"+j.yetim+" ta o\u2019quvchi hech bir kuratorga biriktirilmagan \u2014 ularning darslari hisobga kirmaydi.</div>";
   jrWrap(h);});}
+
+function jrDashKur(j){
+  var st=j.stats||{},k=(j.rows||[])[0]||{};
+  var h="";
+  (j.bugun||[]).forEach(function(b){
+    h+="<div class='section' style='background:#2f63ee;border-color:#2f63ee;color:#fff;margin-bottom:12px'>"
+     +"<div style='display:flex;align-items:center;gap:18px;flex-wrap:wrap'>"
+     +"<div style='flex:1;min-width:200px'>"
+     +"<div style='font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75'>Bugun</div>"
+     +"<div style='font-size:19px;font-weight:800;margin-top:5px'>"+jrEsc(b.vaqt||'')+" \u00b7 "+jrEsc(b.name)+" darsi</div>"
+     +"<div style='font-size:12.5px;opacity:.85;margin-top:3px'>"
+     +(b.yozilgan?"Davomat belgilangan \u2014 tuzatish mumkin":("Davomat hali belgilanmagan \u2014 "+(b.oquvchi||0)+" o\u2019quvchi"))
+     +"</div></div>"
+     +"<button class='jb' style='background:#fff;color:#1d4ed8;border-color:#fff;font-size:14px;font-weight:750;padding:12px 20px' "
+     +"onclick='jrGLesson("+b.id+")'>"+(b.yozilgan?"Davomatni ochish":"Davomat belgilash")+" \u2192</button>"
+     +"</div></div>";
+  });
+  if(!(j.bugun||[]).length)
+    h+="<div class='section' style='margin-bottom:12px'><div style='font-weight:750;font-size:15px'>Bugun dars yo\u2019q</div>"
+     +"<div class='muted' style='font-size:12.5px;margin-top:4px'>Jadval bo\u2019yicha bugunga dars qo\u2019yilmagan. Kalendardan ko\u2019rishingiz mumkin.</div></div>";
+  h+="<div class='jr-stats'>"
+   +jrStat((k.davomat===null||k.davomat===undefined)?'\u2014':(k.davomat+'%'),'guruh davomati \u00b7 shu oy',jrPc(k.davomat||0))
+   +jrStat(st.oquvchi||0,'o\u2019quvchim','')
+   +jrStat(jrSum(k.hafta_summa||0),'so\u2019m \u00b7 shu hafta hisobim','#2f63ee')
+   +"</div>";
+  (k.guruhlar||[]).forEach(function(g){
+    h+="<div class='jr-row'><div style='flex:1;min-width:140px;font-size:13.5px;font-weight:700'>"+jrEsc(g.nom)
+     +(g.level?(" <span class='muted' style='font-weight:500'>\u00b7 "+jrEsc(g.level)+"</span>"):"")+"</div>"
+     +"<span class='muted' style='font-size:12px;width:80px'>"+(g.oquvchi||0)+" o\u2019quvchi</span>"
+     +jrBar(g.davomat||0,jrPc(g.davomat||0))+jrDavChip(g.davomat)+"</div>";});
+  h+="<div class='section' style='margin-top:12px'><div style='display:flex;align-items:center;gap:12px;margin-bottom:8px'>"
+   +"<div style='flex:1;min-width:0;font-weight:800;font-size:15px'>E\u2019tibor kerak</div>"
+   +((j.ogoh||[]).length?("<span class='jr-pill' style='background:#fdecec;color:#d43a3a'>"+j.ogoh.length+" o\u2019quvchi</span>"):"")
+   +"</div>";
+  if(!(j.ogoh||[]).length)h+="<div class='hint'>Hammasi joyida \u2014 hamma o\u2019quvchi faol.</div>";
+  (j.ogoh||[]).forEach(function(o){
+    h+="<div class='jr-row'><div style='flex:1;min-width:0'><b style='font-size:13.5px'>"+jrEsc(o.nom)+"</b>"
+     +"<div class='muted' style='font-size:11.5px'>"+jrEsc(o.guruh||'individual')+" \u00b7 "+jrEsc(o.izoh)+"</div></div>"
+     +"<button class='jb' onclick='jrStud("+o.uid+")'>Ochish</button></div>";});
+  h+="</div>";
+  jrWrap(h);}
 
 var JR_SALW=0;
 function jrSal(w){if(w!==undefined)JR_SALW=w;jrLoad();
@@ -4223,21 +4329,28 @@ function jrMap(d){if(d!==undefined)JR_MAPDAY=d;jrLoad();
    +"<span><span class='jr-cell done'>\u2713</span> Bajardi</span>"
    +"<span><span class='jr-cell'></span> Ochmadi</span>"
    +"<span><span class='jr-cell' style='opacity:.45'>\u2013</span> Bu kunga yetmagan</span></div>";
-  h+="<div class='jr-tw'><table class='jr-t'><thead><tr><th>O'quvchi</th>";
-  (j.cards||[]).forEach(function(c){h+="<th class='c'>"+jrEsc(c.nom)+"</th>";});
-  h+="<th class='c'>Jami</th><th></th></tr></thead><tbody>";
-  (j.rows||[]).forEach(function(r){
-    JR_MAPNOM[r.uid]=r.nom;
-    h+="<tr><td><b>"+jrEsc(r.nom)+"</b><div class='muted' style='font-size:11px'>"
-     +jrEsc(r.guruh||'individual')+" \u00b7 ilovada "+(r.app_day||0)+"-kun</div></td>";
-    r.items.forEach(function(x){
-      var cl=x.holat==='ok'?'done':'';var tx=x.holat==='ok'?'\u2713':(x.holat==='yetmagan'?'\u2013':'');
-      var op=x.holat==='yetmagan'?";opacity:.45":"";
-      h+="<td class='c'><span class='jr-cell "+cl+"' style='width:30px"+op+"'>"+tx+"</span></td>";});
-    var p=r.jami?Math.round(r.done*100/r.jami):0;
-    h+="<td class='c' style='font-weight:700;color:"+jrPc(p)+"'>"+r.done+" / "+r.jami+"</td>"
-     +"<td class='r'><button class='jb' onclick='jrStudMap("+r.uid+")'>Tarix</button></td></tr>";});
-  h+="</tbody></table></div>";
+  var grm=jrGroupBy(j.rows||[]);
+  if(!grm.length)h+="<div class='hint'>Hali o\u2019quvchi yo\u2019q.</div>";
+  grm.forEach(function(gg){
+    var gd=0,gt=0;
+    gg.list.forEach(function(r){gd+=r.done;gt+=r.jami;});
+    var gp=gt?Math.round(gd*100/gt):0;
+    h+=jrGHead(gg,"<span style='font-size:12.5px;font-weight:700;color:"+jrPc(gp)+"'>bajarilgan "+gp+"%</span>");
+    h+="<div class='jr-tw'><table class='jr-t'><thead><tr><th>O'quvchi</th>";
+    (j.cards||[]).forEach(function(c){h+="<th class='c'>"+jrEsc(c.nom)+"</th>";});
+    h+="<th class='c'>Jami</th><th></th></tr></thead><tbody>";
+    gg.list.forEach(function(r){
+      JR_MAPNOM[r.uid]=r.nom;
+      h+="<tr><td><b>"+jrEsc(r.nom)+"</b><div class='muted' style='font-size:11px'>ilovada "+(r.app_day||0)+"-kun</div></td>";
+      r.items.forEach(function(x){
+        var cl=x.holat==='ok'?'done':'';var tx=x.holat==='ok'?'\u2713':(x.holat==='yetmagan'?'\u2013':'');
+        var op=x.holat==='yetmagan'?";opacity:.45":"";
+        h+="<td class='c'><span class='jr-cell "+cl+"' style='width:30px"+op+"'>"+tx+"</span></td>";});
+      var p=r.jami?Math.round(r.done*100/r.jami):0;
+      h+="<td class='c' style='font-weight:700;color:"+jrPc(p)+"'>"+r.done+" / "+r.jami+"</td>"
+       +"<td class='r'><button class='jb' onclick='jrStudMap("+r.uid+")'>Tarix</button></td></tr>";});
+    h+="</tbody></table></div>";
+  });
   if((j.stats||[]).length){
     h+="<div class='section' style='margin-top:12px'><div style='font-weight:800;font-size:15px;margin-bottom:8px'>Shu kunda mashqlar bo'yicha</div>";
     j.stats.forEach(function(s){
@@ -4276,18 +4389,27 @@ function jrAtt(m){if(m!==undefined)JR.month=m;jrLoad();
   h+="<div style='display:flex;flex-wrap:wrap;gap:14px;margin-bottom:10px;font-size:11.5px' class='muted'>"
    +"<span><span class='jr-cell done'></span> Keldi</span><span><span class='jr-cell late'></span> Kechikdi</span>"
    +"<span><span class='jr-cell miss'></span> Kelmadi</span><span><span class='jr-cell'></span> Dars yo'q</span></div>";
-  h+="<div class='jr-tw'><table class='jr-t att'><thead><tr><th>O'quvchi</th>";
-  for(var d=1;d<=j.days;d++)h+="<th class='c' style='font-size:10px'>"+d+"</th>";
-  h+="<th class='c'>Jami</th></tr></thead><tbody>";
-  (j.rows||[]).forEach(function(r){
-    h+="<tr><td><b style='font-size:12.5px'>"+jrEsc(r.name)+"</b><div class='muted' style='font-size:10.5px'>"+jrEsc(r.group||'individual')+"</div></td>";
-    for(var d2=1;d2<=j.days;d2++){var v=r.cells[d2];
-      var cl=v==='done'?'done':(v==='late'?'late':(v==='missed'?'miss':''));
-      var tx=v==='done'?'✓':(v==='late'?'·':(v==='missed'?'✕':''));
-      h+="<td class='c'><span class='jr-cell "+cl+"'>"+tx+"</span></td>";}
-    var pct=r.all?Math.round((r.done+r.late)*100/r.all):0;
-    h+="<td class='c' style='font-weight:700;color:"+jrPc(pct)+"'>"+(r.all?((r.done+r.late)+' / '+r.all):'—')+"</td></tr>";});
-  h+="</tbody></table></div>";
+  var gra=jrGroupBy(j.rows||[]);
+  if(!gra.length)h+="<div class='hint'>Hali o’quvchi yo’q.</div>";
+  gra.forEach(function(g){
+    var gd=0,ga=0;
+    g.list.forEach(function(r){gd+=(r.done+r.late);ga+=r.all;});
+    var gp=ga?Math.round(gd*100/ga):null;
+    h+=jrGHead(g,(gp===null?"<span class='muted' style='font-size:12.5px'>dars yo’q</span>"
+      :"<span style='font-size:12.5px;font-weight:700;color:"+jrPc(gp)+"'>davomat "+gp+"%</span>"));
+    h+="<div class='jr-tw'><table class='jr-t att'><thead><tr><th>O'quvchi</th>";
+    for(var d=1;d<=j.days;d++)h+="<th class='c' style='font-size:10px'>"+d+"</th>";
+    h+="<th class='c'>Jami</th></tr></thead><tbody>";
+    g.list.forEach(function(r){
+      h+="<tr><td><b style='font-size:12.5px'>"+jrEsc(r.name)+"</b></td>";
+      for(var d2=1;d2<=j.days;d2++){var v=r.cells[d2];
+        var cl=v==='done'?'done':(v==='late'?'late':(v==='missed'?'miss':''));
+        var tx=v==='done'?'✓':(v==='late'?'·':(v==='missed'?'✕':''));
+        h+="<td class='c'><span class='jr-cell "+cl+"'>"+tx+"</span></td>";}
+      var pct=r.all?Math.round((r.done+r.late)*100/r.all):0;
+      h+="<td class='c' style='font-weight:700;color:"+jrPc(pct)+"'>"+(r.all?((r.done+r.late)+' / '+r.all):'—')+"</td></tr>";});
+    h+="</tbody></table></div>";
+  });
   if((j.by_curator||[]).length){
     h+="<div class='section' style='margin-top:12px'><div style='font-weight:800;font-size:15px;margin-bottom:8px'>Kuratorlar bo'yicha</div>";
     j.by_curator.forEach(function(k){h+="<div class='jr-row'><div style='flex:1;min-width:0'><b style='font-size:13px'>"+jrEsc(k.name)+"</b></div>"
@@ -4373,46 +4495,65 @@ function jrStudRender(j,groups,curs){var s=j.student,p=jrPct(s);
      +"<div class='muted' style='font-size:11.5px;margin-top:2px'>"+jrEsc(t.by||'—')+(t.reason?(" · "+jrEsc(t.reason)):"")+"</div></div></div>";});
   h+="</div></div><div class='jr-c2'>";
 
-  h+="<div class='section' style='margin-bottom:12px'><div style='font-weight:800;font-size:15px;margin-bottom:4px'>Holat</div>"
-   +"<div class='hint' style='margin-bottom:8px'>Holat o'zgarsa tarixga yoziladi.</div><select id='js_status'>"
-   +['active','pay_wait','paused','left','done'].map(function(k){return "<option value='"+k+"'"+(s.status===k?' selected':'')+">"+JR_ST[k][0]+"</option>";}).join('')
-   +"</select>"
-   +"<label style='margin-top:10px;display:block'>Guruh</label><select id='js_group'>"
-   +"<option value='0'"+(!s.group_id?' selected':'')+">— guruhsiz (individual) —</option>"
-   +groups.map(function(g){return "<option value='"+g.id+"'"+(s.group_id===g.id?' selected':'')+">"+jrEsc(g.name)+" · "+jrEsc(g.curator||'—')+"</option>";}).join('')
-   +"</select>"
-   +"<label style='margin-top:10px;display:block'>Kurator</label><select id='js_teacher'>"
-   +"<option value=''>— yo'q —</option>"
-   +curs.map(function(u){return "<option"+(s.teacher===u?' selected':'')+">"+jrEsc(u)+"</option>";}).join('')
-   +"</select>"
-   +"<label style='margin-top:10px;display:block'>Sababi</label><input id='js_reason' placeholder='masalan: ertalab ishga chiqdi'>"
-   +"<button class='act' style='margin-top:10px' onclick='jrStatusSave()'>O'zgarishni saqlash</button></div>";
+  if(typeof ROLE==='undefined'||ROLE==='owner'){
+    h+="<div class='section' style='margin-bottom:12px'><div style='font-weight:800;font-size:15px;margin-bottom:4px'>Holat</div>"
+     +"<div class='hint' style='margin-bottom:8px'>Holat o'zgarsa tarixga yoziladi.</div><select id='js_status'>"
+     +['active','pay_wait','paused','left','done'].map(function(k){return "<option value='"+k+"'"+(s.status===k?' selected':'')+">"+JR_ST[k][0]+"</option>";}).join('')
+     +"</select>"
+     +"<label style='margin-top:10px;display:block'>Guruh</label><select id='js_group'>"
+     +"<option value='0'"+(!s.group_id?' selected':'')+">— guruhsiz (individual) —</option>"
+     +groups.map(function(g){return "<option value='"+g.id+"'"+(s.group_id===g.id?' selected':'')+">"+jrEsc(g.name)+" · "+jrEsc(g.curator||'—')+"</option>";}).join('')
+     +"</select>"
+     +"<label style='margin-top:10px;display:block'>Kurator</label><select id='js_teacher'>"
+     +"<option value=''>— yo'q —</option>"
+     +curs.map(function(u){return "<option"+(s.teacher===u?' selected':'')+">"+jrEsc(u)+"</option>";}).join('')
+     +"</select>"
+     +"<label style='margin-top:10px;display:block'>Sababi</label><input id='js_reason' placeholder='masalan: ertalab ishga chiqdi'>"
+     +"<button class='act' style='margin-top:10px' onclick='jrStatusSave()'>O'zgarishni saqlash</button></div>";
 
-  h+="<div class='section' style='margin-bottom:12px'><div style='font-weight:800;font-size:15px;margin-bottom:4px'>Kunlar ochilishi</div>"
-   +"<div class='hint' style='margin-bottom:9px'>Dostup berilganda birinchi hafta (1\u20137-kun) ochiladi, keyin har hafta yangisi qo\u2018shiladi.</div>"
-   +"<div class='jr-sum' style='margin-bottom:10px'>"
-   +(s.course_start
-      ? ("<b>"+(s.open_day||1)+"-kungacha ochiq</b> <span class='muted'>\u00b7 boshlangan "+jrEsc(s.course_start)+"</span>")
-      : "<b>Hamma kun ochiq</b> <span class='muted'>\u00b7 kunlik ochilish yoqilmagan</span>")
-   +"</div>"
-   +"<div style='display:flex;gap:8px;flex-wrap:wrap'>"
-   +"<button class='jb' onclick='jrCourse(&quot;restart&quot;)'>Boshidan boshlash</button>"
-   +"<button class='jb' onclick='jrCourse(&quot;all&quot;)'>Hamma kunni ochish</button></div></div>";
+    h+="<div class='section' style='margin-bottom:12px'><div style='font-weight:800;font-size:15px;margin-bottom:4px'>Kunlar ochilishi</div>"
+     +"<div class='hint' style='margin-bottom:9px'>Dostup berilganda birinchi hafta (1\u20137-kun) ochiladi, keyin har hafta yangisi qo\u2018shiladi.</div>"
+     +"<div class='jr-sum' style='margin-bottom:10px'>"
+     +(s.course_start
+        ? ("<b>"+(s.open_day||1)+"-kungacha ochiq</b> <span class='muted'>\u00b7 boshlangan "+jrEsc(s.course_start)+"</span>")
+        : "<b>Hamma kun ochiq</b> <span class='muted'>\u00b7 kunlik ochilish yoqilmagan</span>")
+     +"</div>"
+     +"<div style='display:flex;gap:8px;flex-wrap:wrap'>"
+     +"<button class='jb' onclick='jrCourse(&quot;restart&quot;)'>Boshidan boshlash</button>"
+     +"<button class='jb' onclick='jrCourse(&quot;all&quot;)'>Hamma kunni ochish</button></div></div>";
 
-  h+="<div class='section' style='margin-bottom:12px'><div style='font-weight:800;font-size:15px;margin-bottom:8px'>To'lovlar</div>";
-  if(!(j.payments||[]).length)h+="<div class='muted' style='font-size:13px;margin-bottom:8px'>Hali to'lov yozilmagan</div>";
-  (j.payments||[]).forEach(function(p2){
-    var c=p2.status==='paid'?['#e3f8ee','#0e8a73','To’landi']:(p2.status==='pending'?['#fdf0d9','#8a5a00','Kutilyapti']:['#eef1f7','#5a6378',p2.status]);
-    h+="<div class='jr-row'><div style='flex:1;min-width:0'><b style='font-size:13px'>"+p2.month+"-oy</b>"
-     +(p2.period?("<span class='muted' style='font-size:11.5px'> · "+jrEsc(p2.period)+"</span>"):"")
-     +"<div class='muted' style='font-size:11.5px;margin-top:2px'>muddat "+jrEsc(p2.due||'—')+(p2.paid?(" · to'landi "+jrEsc(p2.paid)):"")+(p2.amount?(" · "+jrEsc(p2.amount)):"")+"</div></div>"
-     +jrChip(c[2],c[0],c[1])
-     +(p2.status!=='paid'?("<button class='jb' onclick='jrPayMark("+p2.id+")'>To'landi</button>"):"")+"</div>";});
-  h+="<div class='row2' style='margin-top:10px'><div><label>Yangi oy — muddat</label><input type='date' id='jp_due'></div>"
-   +"<div><label>Summa (ixtiyoriy)</label><input id='jp_amount' placeholder='masalan: 400 000'></div></div>"
-   +"<div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px'>"
-   +"<button class='jb' onclick='jrPayAdd(\\"pending\\")'>+ Oy qo'shish (kutilyapti)</button>"
-   +"<button class='jb' onclick='jrPayAdd(\\"paid\\")'>+ Oy qo'shish (to'landi)</button></div></div>";
+    h+="<div class='section' style='margin-bottom:12px'><div style='font-weight:800;font-size:15px;margin-bottom:8px'>To'lovlar</div>";
+    if(!(j.payments||[]).length)h+="<div class='muted' style='font-size:13px;margin-bottom:8px'>Hali to'lov yozilmagan</div>";
+    (j.payments||[]).forEach(function(p2){
+      var c=p2.status==='paid'?['#e3f8ee','#0e8a73','To’landi']:(p2.status==='pending'?['#fdf0d9','#8a5a00','Kutilyapti']:['#eef1f7','#5a6378',p2.status]);
+      h+="<div class='jr-row'><div style='flex:1;min-width:0'><b style='font-size:13px'>"+p2.month+"-oy</b>"
+       +(p2.period?("<span class='muted' style='font-size:11.5px'> · "+jrEsc(p2.period)+"</span>"):"")
+       +"<div class='muted' style='font-size:11.5px;margin-top:2px'>muddat "+jrEsc(p2.due||'—')+(p2.paid?(" · to'landi "+jrEsc(p2.paid)):"")+(p2.amount?(" · "+jrEsc(p2.amount)):"")+"</div></div>"
+       +jrChip(c[2],c[0],c[1])
+       +(p2.status!=='paid'?("<button class='jb' onclick='jrPayMark("+p2.id+")'>To'landi</button>"):"")+"</div>";});
+    h+="<div class='row2' style='margin-top:10px'><div><label>Yangi oy — muddat</label><input type='date' id='jp_due'></div>"
+     +"<div><label>Summa (ixtiyoriy)</label><input id='jp_amount' placeholder='masalan: 400 000'></div></div>"
+     +"<div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px'>"
+     +"<button class='jb' onclick='jrPayAdd(\\"pending\\")'>+ Oy qo'shish (kutilyapti)</button>"
+     +"<button class='jb' onclick='jrPayAdd(\\"paid\\")'>+ Oy qo'shish (to'landi)</button></div></div>";
+  }else{
+    h+="<div class='section' style='margin-bottom:12px'>"
+     +"<div style='display:flex;align-items:center;gap:8px;margin-bottom:4px'>"
+     +"<span style='font-size:13px'>\u2022</span>"
+     +"<div style='font-weight:800;font-size:15px'>Ko\u2019rasiz, lekin o\u2019zgartira olmaysiz</div></div>"
+     +"<div class='hint' style='margin-bottom:10px'>Bularni markaz hal qiladi. Kerak bo\u2019lsa markazga ayting.</div>";
+    function jlock(nom,qiy){
+      return "<div class='jr-row'><div style='flex:1;min-width:0'>"
+       +"<div class='muted' style='font-size:12px'>"+nom+"</div>"
+       +"<div style='font-weight:700;font-size:13.5px;margin-top:2px'>"+qiy+"</div></div>"
+       +"<span class='muted' style='font-size:11.5px'>qulflangan</span></div>";}
+    h+=jlock('Holati',jrEsc((JR_ST[s.status]||['—'])[0]))
+     +jlock('Guruhi',jrEsc(s.group||'individual'))
+     +jlock('Kuratori',jrEsc(s.teacher||'—'))
+     +jlock('Ilovaga ruxsat',(s.course_start?((s.open_day||1)+'-kungacha ochiq'):'hamma kun ochiq'))
+     +jlock('To\u2019lov',((j.payments||[]).length?((j.payments[j.payments.length-1].month)+'-oy \u00b7 '+jrEsc(j.payments[j.payments.length-1].status)):'yozilmagan'));
+    h+="</div>";
+  }
 
   if((j.written||[]).length){
     h+="<div class='section'><div style='font-weight:800;font-size:15px;margin-bottom:8px'>Oxirgi yozma ishlari</div>";
@@ -5851,7 +5992,8 @@ def jur_group_one():
         "curator": g.get("curator") or "", "paket": int(g.get("paket") or 12),
         "max": int(g.get("max_students") or 8), "status": g.get("status") or "active",
         "start": _jd(g.get("start_date")), "schedule": sch},
-        "members": mem, "lessons": dars, "grid": grid}
+        "members": mem, "lessons": dars, "grid": grid,
+        "stavka": kur_stavka()["stavka"]}
 
 
 @flask_app.route("/admin/jur-group-save", methods=["POST"])
@@ -6242,7 +6384,27 @@ def jur_dashboard():
     cur.execute("""SELECT name, curator, COALESCE(level,'') AS level FROM groups
         WHERE COALESCE(status,'active')='active' ORDER BY name""")
     grs = [dict(x) for x in cur.fetchall()]
+    dow = bugun.weekday()
+    if sc is None:
+        cur.execute("""SELECT g.id, g.name, COALESCE(g.level,'') AS level, g.curator,
+                   COALESCE(gs.time_str,'') AS vaqt
+            FROM groups g JOIN group_schedule gs ON gs.group_id=g.id
+            WHERE gs.dow=%s AND COALESCE(g.status,'active')='active'
+            ORDER BY gs.time_str""", (dow,))
+    else:
+        cur.execute("""SELECT g.id, g.name, COALESCE(g.level,'') AS level, g.curator,
+                   COALESCE(gs.time_str,'') AS vaqt
+            FROM groups g JOIN group_schedule gs ON gs.group_id=g.id
+            WHERE gs.dow=%s AND COALESCE(g.status,'active')='active' AND g.curator=%s
+            ORDER BY gs.time_str""", (dow, sc))
+    bugungi = [dict(x) for x in cur.fetchall()]
+    cur.execute("""SELECT DISTINCT group_id FROM lessons
+        WHERE lesson_date=%s AND group_id IS NOT NULL""", (bugun,))
+    yozilgan = set(x["group_id"] for x in cur.fetchall())
     cur.close(); conn.close()
+    for b in bugungi:
+        b["yozilgan"] = b["id"] in yozilgan
+        b["oquvchi"] = sum(1 for x in studs if (x["group"] or "") == b["name"])
 
     oy = {}
     haf = {}
@@ -6298,8 +6460,28 @@ def jur_dashboard():
         out.append(o)
     out.sort(key=lambda x: -(x["davomat"] if x["davomat"] is not None else -1))
 
+    ogoh = []
+    for st in studs:
+        ls = st.get("last_seen") or ""
+        n = None
+        if ls:
+            try:
+                d0 = datetime.strptime(ls[:10], "%Y-%m-%d").date()
+                n = (bugun - d0).days
+            except Exception:
+                n = None
+        a = oy.get(st["uid"], [0, 0])
+        if n is not None and n >= 3:
+            ogoh.append({"uid": st["uid"], "nom": st["name"], "guruh": st["group"] or "",
+                         "izoh": str(n) + " kundan beri ilovaga kirmadi", "og": 1})
+        elif a[1] and (a[1] - a[0]) >= 2:
+            ogoh.append({"uid": st["uid"], "nom": st["name"], "guruh": st["group"] or "",
+                         "izoh": str(a[1] - a[0]) + " marta darsga kelmadi", "og": 1})
+    ogoh = ogoh[:10]
+
     umum = blok(studs)
     return {"ok": True, "stavka": s["stavka"], "oy": oy_bosh.strftime("%Y-%m"),
+            "men": sc, "bugun": bugungi, "ogoh": ogoh, "sana": str(bugun),
             "hafta_from": str(hb), "hafta_to": str(ho),
             "stats": {"oquvchi": len(studs), "guruh": len(grs),
                       "kurator": len(kurlar), "davomat": umum["davomat"],

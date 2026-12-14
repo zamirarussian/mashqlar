@@ -3868,9 +3868,86 @@ function loadJurnal(){jrMenuRole();jrTab(JR.tab||'dash');}
 function jrBack(){jrTab(JR.tab);}
 
 /* ---------- 1. Kuratorlar va o'quvchilar ---------- */
+var JR_SR={kur:[],gr:[],ochiq:0};
+function jrFindBox(){
+  return "<div class='section' style='margin-bottom:12px'>"
+   +"<div style='font-weight:800;font-size:15px;margin-bottom:4px'>O\u2019quvchi qidirish yoki qo\u2019shish</div>"
+   +"<div class='hint' style='margin-bottom:10px'>Telegram ID, ism yoki @username. Jurnalda bo\u2019lmasa \u2014 shu yerdan kurator biriktirib qo\u2019shasiz.</div>"
+   +"<div style='display:flex;gap:8px;flex-wrap:wrap'>"
+   +"<input id='jq' placeholder='masalan: 1265872334 yoki Azizbek' style='flex:1 1 240px;min-width:0' "
+   +"onkeydown='if(event.key===&quot;Enter&quot;)jrFind()'>"
+   +"<button class='jb on' onclick='jrFind()'>Qidirish</button>"
+   +"<button class='jb' onclick='jrOutside()'>Jurnalga tushmaganlar</button></div>"
+   +"<div id='jq_res'></div></div>";
+}
+function jrRowCard(r){
+  var h="<div class='jr-row' style='flex-wrap:wrap'>"
+   +"<div style='flex:1 1 200px;min-width:0'><b style='font-size:13.5px'>"+jrEsc(r.nom)+"</b>"
+   +(r.tag?(" <span class='muted' style='font-size:11.5px'>"+jrEsc(r.tag)+"</span>"):"")
+   +"<div class='muted' style='font-size:11.5px;margin-top:2px'>ID "+r.uid
+   +(r.kurator?(" \u00b7 kurator: "+jrEsc(r.kurator)):"")
+   +(r.guruh?(" \u00b7 "+jrEsc(r.guruh)):"")
+   +(r.holat&&r.holat!=='active'?(" \u00b7 "+jrEsc(r.holat)):"")
+   +(r.oxirgi?(" \u00b7 oxirgi kirish "+jrEsc(r.oxirgi)):"")+"</div></div>";
+  if(r.jurnalda)h+=jrChip('jurnalda bor','#e3f8ee','#0e8a73')+"<button class='jb' onclick='jrStud("+r.uid+")'>Ochish</button>";
+  else h+=jrChip('jurnalda yo\u2019q','#fdecec','#d43a3a')+"<button class='jb on' onclick='jrAddForm("+r.uid+")'>Jurnalga qo\u2019shish</button>";
+  h+="</div><div id='jadd_"+r.uid+"'></div>";
+  return h;
+}
+function jrFind(){
+  var q=(document.getElementById('jq')||{}).value||'';
+  if(!q.trim()){jrB('jq_res',"<div class='hint' style='margin-top:10px'>ID yoki ism yozing.</div>");return;}
+  jrB('jq_res',"<div class='muted' style='padding:10px 0'>Qidirilmoqda\u2026</div>");
+  jrGet('/admin/jur-search?q='+encodeURIComponent(q),function(j){
+    JR_SR.kur=j.kuratorlar||[];JR_SR.gr=j.guruhlar||[];
+    if(!(j.rows||[]).length){
+      jrB('jq_res',"<div class='hint' style='margin-top:10px'>Bunday o\u2019quvchi adminkada ham topilmadi. ID ni tekshiring \u2014 o\u2019quvchi botga /start bosmagan bo\u2019lishi mumkin.</div>");return;}
+    var h="<div style='margin-top:10px'>";
+    (j.rows||[]).forEach(function(r){h+=jrRowCard(r);});
+    jrB('jq_res',h+"</div>");});
+}
+function jrOutside(){
+  jrB('jq_res',"<div class='muted' style='padding:10px 0'>Tekshirilmoqda\u2026</div>");
+  jrGet('/admin/jur-outside',function(j){
+    JR_SR.kur=j.kuratorlar||[];JR_SR.gr=j.guruhlar||[];
+    var h="<div style='margin-top:10px'>";
+    h+="<div style='font-weight:750;font-size:13.5px;margin-bottom:6px'>Adminkada bor, jurnalda yo\u2019q \u2014 "+(j.jami||0)+" ta</div>";
+    if(!(j.rows||[]).length)h+="<div class='hint'>Hammasi jurnalda \u2014 tushmay qolgani yo\u2019q.</div>";
+    (j.rows||[]).forEach(function(r){h+=jrRowCard(r);});
+    if((j.arxiv||[]).length){
+      h+="<div style='font-weight:750;font-size:13.5px;margin:14px 0 6px'>Kurator belgisi bor, lekin arxivda \u2014 "+j.arxiv_soni+" ta</div>"
+       +"<div class='hint' style='margin-bottom:8px'>Bular chiqib ketgan yoki tugatgan deb belgilangan, shuning uchun jurnalda ko\u2019rinmaydi.</div>";
+      (j.arxiv||[]).forEach(function(r){h+=jrRowCard(r);});}
+    jrB('jq_res',h+"</div>");});
+}
+function jrAddForm(uid){
+  var h="<div class='section' style='margin:4px 0 10px;background:var(--soft)'>"
+   +"<div style='font-weight:750;font-size:13.5px;margin-bottom:8px'>Kurator biriktirish</div>"
+   +"<div class='row2'><div><label>Kurator</label><select id='ja_kur_"+uid+"'>"
+   +"<option value=''>\u2014 tanlang \u2014</option>"
+   +JR_SR.kur.map(function(u){return "<option>"+jrEsc(u)+"</option>";}).join('')
+   +"</select></div><div><label>Guruh (ixtiyoriy)</label><select id='ja_gr_"+uid+"'>"
+   +"<option value='0'>\u2014 guruhsiz (individual) \u2014</option>"
+   +JR_SR.gr.map(function(g){return "<option value='"+g.id+"'>"+jrEsc(g.name)+" \u00b7 "+jrEsc(g.curator||'\u2014')+"</option>";}).join('')
+   +"</select></div></div>"
+   +"<div style='display:flex;gap:8px;margin-top:10px;flex-wrap:wrap'>"
+   +"<button class='jb on' onclick='jrAddSave("+uid+")'>Qo\u2019shish</button>"
+   +"<button class='jb' onclick='jrB(&quot;jadd_"+uid+"&quot;,&quot;&quot;)'>Bekor</button></div>"
+   +"<div class='hint' style='margin-top:8px'>Guruh tanlasangiz, kurator o\u2019sha guruhniki bo\u2019ladi.</div></div>";
+  jrB('jadd_'+uid,h);
+}
+function jrAddSave(uid){
+  var k=(document.getElementById('ja_kur_'+uid)||{}).value||'';
+  var g=(document.getElementById('ja_gr_'+uid)||{}).value||'0';
+  if(!k&&g==='0'){alert('Kurator yoki guruhni tanlang');return;}
+  jrPost('/admin/jur-add-student',{uid:uid,kurator:k,group_id:g},function(){
+    jrB('jadd_'+uid,"<div class='hint' style='margin:4px 0 10px'>Qo\u2019shildi \u2014 endi jurnalda ko\u2019rinadi.</div>");
+    jrOver();});
+}
+
 function jrOver(){jrGet('/admin/jur-overview',function(j){
   var st=j.stats||{};
-  var h="";
+  var h=(typeof ROLE==='undefined'||ROLE==='owner')?jrFindBox():"";
   h+="<div class='jr-stats'>"
    +jrStat(st.students||0,'o’quvchi','')
    +jrStat(st.groups||0,'guruh','#1f54e0')
@@ -3886,7 +3963,13 @@ function jrOver(){jrGet('/admin/jur-overview',function(j){
       +jrStudTable(k.students)+"</div>";
   });
   if((j.ungrouped||[]).length)
-    h+="<div class='section'><div style='font-weight:800;font-size:15px;margin-bottom:8px'>Kuratorga biriktirilmagan</div>"+jrStudTable(j.ungrouped)+"</div>";
+    h+="<div class='section' style='border-color:#f3c9c9'>"
+     +"<div style='display:flex;align-items:center;gap:10px;margin-bottom:4px'>"
+     +"<div style='flex:1;min-width:0;font-weight:800;font-size:15px'>Kuratori aniqlanmagan</div>"
+     +"<span class='jr-pill' style='background:#fdecec;color:#d43a3a'>"+j.ungrouped.length+" o\u2019quvchi</span></div>"
+     +"<div class='hint' style='margin-bottom:10px'>Bular hech kimga biriktirilmagan \u2014 darslari hech kimning hisobiga tushmaydi. "
+     +"Yuqoridagi qidiruvdan ID bo\u2019yicha topib kurator biriktiring.</div>"
+     +jrStudTable(j.ungrouped)+"</div>";
   if(!(j.curators||[]).length&&!(j.ungrouped||[]).length)
     h+="<div class='hint'>Hali o’quvchi yo’q. Guruh ochib o’quvchilarni qo’shing yoki Adminlar bo’limida kurator qo’shing.</div>";
   jrWrap(h);});}
@@ -6488,6 +6571,125 @@ def jur_dashboard():
                       "kelmadi": umum["kelmadi"],
                       "hafta_summa": umum["hafta_summa"], "oy_summa": umum["oy_summa"]},
             "rows": out, "yetim": len(yetim)}
+
+
+JUR_IN_SQL = ("(COALESCE(u.teacher_username,'')<>'' OR u.user_label='kurator'"
+              " OR EXISTS(SELECT 1 FROM lessons lx WHERE lx.user_id=u.user_id)"
+              " OR EXISTS(SELECT 1 FROM group_members gx WHERE gx.user_id=u.user_id"
+              " AND gx.left_at IS NULL))")
+
+
+def _jur_qator(r):
+    st = (r.get("student_status") or "active")
+    bor = bool(r.get("jur_in")) and st not in ("left", "done")
+    return {"uid": r["user_id"], "nom": r["first_name"] or ("ID " + str(r["user_id"])),
+            "tag": ("@" + r["username"]) if r.get("username") else "",
+            "label": r.get("user_label") or "",
+            "kurator": r.get("teacher_username") or "",
+            "holat": st,
+            "guruh": r.get("grp") or "",
+            "sub": _jd(r.get("sub_until")),
+            "oxirgi": _jd(r.get("last_seen")),
+            "jurnalda": bor}
+
+
+_JUR_Q_SQL = """
+SELECT u.user_id, u.first_name, u.username, u.user_label, u.sub_until, u.last_seen,
+       COALESCE(u.teacher_username,'') AS teacher_username,
+       COALESCE(u.student_status,'active') AS student_status,
+       (SELECT g.name FROM group_members gm JOIN groups g ON g.id=gm.group_id
+          WHERE gm.user_id=u.user_id AND gm.left_at IS NULL
+          ORDER BY gm.joined_at DESC LIMIT 1) AS grp,
+       {IN} AS jur_in
+FROM users u
+"""
+
+
+def _jur_royxatlar():
+    conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("SELECT username FROM admins WHERE role IN ('teacher','jurnal') ORDER BY username")
+    kur = [x["username"] for x in cur.fetchall()]
+    cur.execute("""SELECT id, name, COALESCE(curator,'') AS curator FROM groups
+        WHERE COALESCE(status,'active')='active' ORDER BY name""")
+    gr = [dict(x) for x in cur.fetchall()]
+    cur.close(); conn.close()
+    return kur, gr
+
+
+@flask_app.route("/admin/jur-search")
+def jur_search():
+    """Jurnaldan tashqarida bo'lsa ham topadi: ID, ism yoki username bo'yicha."""
+    check_owner()
+    q = (request.args.get("q") or "").strip().lstrip("@")
+    if not q:
+        return {"ok": True, "rows": [], "q": ""}
+    sql = _JUR_Q_SQL.replace("{IN}", JUR_IN_SQL)
+    conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    if q.isdigit():
+        cur.execute(sql + " WHERE u.user_id=%s LIMIT 20", (int(q),))
+    else:
+        like = "%" + q.lower() + "%"
+        cur.execute(sql + """ WHERE LOWER(COALESCE(u.first_name,'')) LIKE %s
+            OR LOWER(COALESCE(u.username,'')) LIKE %s
+            ORDER BY u.first_name NULLS LAST LIMIT 20""", (like, like))
+    rows = [_jur_qator(dict(x)) for x in cur.fetchall()]
+    cur.close(); conn.close()
+    kur, gr = _jur_royxatlar()
+    return {"ok": True, "q": q, "rows": rows, "kuratorlar": kur, "guruhlar": gr}
+
+
+@flask_app.route("/admin/jur-outside")
+def jur_outside():
+    """Adminkada bor, lekin jurnalga tushmagan o'quvchilar."""
+    check_owner()
+    sql = _JUR_Q_SQL.replace("{IN}", JUR_IN_SQL)
+    conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute(sql + """ WHERE NOT {IN}
+        AND (u.sub_until IS NOT NULL OR u.user_label IS NOT NULL
+             OR EXISTS(SELECT 1 FROM user_completions uc WHERE uc.user_id=u.user_id))
+        ORDER BY u.last_seen DESC NULLS LAST LIMIT 200""".replace("{IN}", JUR_IN_SQL))
+    tashqari = [_jur_qator(dict(x)) for x in cur.fetchall()]
+    cur.execute(sql + """ WHERE u.user_label='kurator'
+        AND COALESCE(u.student_status,'active') IN ('left','done')
+        ORDER BY u.first_name NULLS LAST LIMIT 100""")
+    arxiv = [_jur_qator(dict(x)) for x in cur.fetchall()]
+    cur.close(); conn.close()
+    kur, gr = _jur_royxatlar()
+    return {"ok": True, "rows": tashqari, "arxiv": arxiv,
+            "jami": len(tashqari), "arxiv_soni": len(arxiv),
+            "kuratorlar": kur, "guruhlar": gr}
+
+
+@flask_app.route("/admin/jur-add-student", methods=["POST"])
+def jur_add_student():
+    """O'quvchini jurnalga kiritish: kurator biriktiriladi, kerak bo'lsa guruhga qo'shiladi."""
+    check_owner()
+    d = request.json or {}
+    try:
+        uid = int(d.get("uid"))
+    except Exception:
+        return {"ok": False, "error": "uid kerak"}, 400
+    kur = (d.get("kurator") or "").strip()[:60]
+    gid = int(d.get("group_id") or 0)
+    conn = get_conn(); cur = conn.cursor()
+    cur.execute("SELECT 1 FROM users WHERE user_id=%s", (uid,))
+    if not cur.fetchone():
+        cur.close(); conn.close()
+        return {"ok": False, "error": "bunday ID topilmadi"}, 404
+    if gid:
+        cur.execute("SELECT curator FROM groups WHERE id=%s", (gid,))
+        g = cur.fetchone()
+        if g and not kur:
+            kur = g[0] or ""
+        cur.execute("""INSERT INTO group_members (group_id, user_id) VALUES (%s,%s)
+            ON CONFLICT (group_id, user_id) DO UPDATE SET left_at=NULL""", (gid, uid))
+    cur.execute("""UPDATE users SET teacher_username=%s,
+        student_status=CASE WHEN COALESCE(student_status,'active') IN ('left','done')
+                            THEN 'active' ELSE COALESCE(student_status,'active') END
+        WHERE user_id=%s""", (kur, uid))
+    jur_log(cur, uid, "kurator", "", kur, "jurnalga qo'shildi")
+    conn.commit(); cur.close(); conn.close()
+    return {"ok": True, "uid": uid, "kurator": kur}
 
 
 @flask_app.route("/admin/jur-attendance")

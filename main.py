@@ -3067,7 +3067,24 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
 .jr-av{width:40px;height:40px;flex:0 0 40px;border-radius:13px;background:#e8eefc;color:#1f54e0;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;}
 .jr-av.sm{width:32px;height:32px;flex:0 0 32px;border-radius:11px;font-size:13px;}
 .jr-ava{width:28px;height:28px;border-radius:50%;background:#e8eefc;color:#1f54e0;border:2px solid var(--card);font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;}
-.jr-tw{overflow-x:auto;}
+.jr-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+@media(max-width:760px){
+  .jr-wrap{gap:0;}
+  .jr-tabs{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    gap:6px;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none;}
+  .jr-tabs::-webkit-scrollbar{display:none;}
+  .jr-tabs .jr-tab{width:auto;white-space:nowrap;border:1px solid var(--border);border-radius:999px;
+    padding:9px 14px;font-size:12.5px;}
+  .jr-tabs .jr-tab.on{background:#2f63ee;border-color:#2f63ee;color:#fff;}
+  .jr-ttl{display:none;}
+  .jr-st{flex:1 1 calc(50% - 5px);}
+  .jr-row{flex-wrap:wrap;}
+  .row2{flex-direction:column;}
+  .jr-cols{flex-direction:column;}
+  .jr-c1,.jr-c2{flex:1 1 auto;width:100%;}
+  .section{padding:14px;}
+  .jr-gr{padding-left:0;}
+}
 .jr-t{width:100%;border-collapse:collapse;font-size:13px;}
 .jr-t th{text-align:left;font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:6px 8px;white-space:nowrap;}
 .jr-t td{padding:9px 8px;border-top:1px solid var(--border);vertical-align:middle;}
@@ -3388,7 +3405,6 @@ document.addEventListener('DOMContentLoaded',function(){
       <button class="jr-tab" data-jt="over" onclick="jrTab('over')">O'quvchilar</button>
       <button class="jr-tab" data-jt="groups" onclick="jrTab('groups')">Guruhlar</button>
       <button class="jr-tab" data-jt="cal" onclick="jrTab('cal')">Kalendar</button>
-      <button class="jr-tab" data-jt="res" onclick="jrTab('res')">Ilovadagi natijalar</button>
       <button class="jr-tab" data-jt="map" onclick="jrTab('map')">Mashqlar xaritasi</button>
       <button class="jr-tab" data-jt="att" onclick="jrTab('att')">Davomat</button>
       <button class="jr-tab" data-jt="pay" onclick="jrTab('pay')">To'lov va holat</button>
@@ -3856,7 +3872,7 @@ function jrTab(t){JR.tab=t;JR.gid=null;JR.uid=null;JR.form=null;
   document.querySelectorAll('.jr-tab').forEach(function(b){b.classList.toggle('on',b.dataset.jt===t);});
   jrLoad();
   if(t==='dash')jrDash();else if(t==='kur')jrKur();else if(t==='over')jrOver();
-  else if(t==='groups')jrGroups();else if(t==='cal')jrCal();else if(t==='res')jrRes();
+  else if(t==='groups')jrGroups();else if(t==='cal')jrCal();
   else if(t==='map')jrMap();else if(t==='att')jrAtt();else if(t==='sal')jrSal();else jrPay();}
 var JR_OWN_TABS=['kur','groups','pay'];
 function jrMenuRole(){
@@ -4593,7 +4609,11 @@ function jrStudRender(j,groups,curs){var s=j.student,p=jrPct(s);
   var h="<button class='backbtn' onclick='jrBack()'>← Orqaga</button>"
    +"<div style='display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0 14px'>"
    +"<div class='jr-av'>"+jrEsc((s.name||'?').charAt(0).toUpperCase())+"</div>"
-   +"<div style='flex:1;min-width:0'><b style='font-size:19px'>"+jrEsc(s.name)+"</b>"
+   +"<div style='flex:1;min-width:0'><b style='font-size:19px' id='js_nom'>"+jrEsc(s.name)+"</b>"
+   +((typeof ROLE==='undefined'||ROLE==='owner')
+     ?("<button class='jb' style='margin-left:8px;padding:4px 9px;font-size:11.5px' onclick='jrNameEdit("+s.uid+")'>Ismni o\u2019zgartirish</button>")
+     :"")
+   +"<div id='js_nomform'></div>"
    +"<div class='muted' style='font-size:12.5px;margin-top:2px'>"+jrEsc(s.tag||'')+" "+jrEsc(s.level||'')+" · "
    +jrEsc(s.group||'individual')+" · kurator "+jrEsc(s.teacher||'—')+"</div></div>"+jrStChip(s.status)+"</div>";
   h+="<div class='jr-stats'>"+jrStat((s.app_day||0)+'-kun','ilovada','#1f54e0')
@@ -4704,6 +4724,18 @@ function jrSLesson(){var st='done';var on=document.querySelector('#js_st .jb.on'
     rows:[{uid:JR.uid,status:st,note:''}]},function(j){if(j&&j.ok)jrStud(JR.uid);else alert('Xato');});}
 function jrDelLesson(id){if(!confirm('Bu dars o’chirilsinmi?'))return;
   jrPost('/admin/jur-lesson-del',{id:id},function(){jrStud(JR.uid);});}
+function jrNameEdit(uid){
+  var cur=(document.getElementById('js_nom')||{}).textContent||'';
+  jrB('js_nomform',"<div style='display:flex;gap:7px;flex-wrap:wrap;margin-top:7px'>"
+   +"<input id='js_newnom' value=\""+jrEsc(cur)+"\" style='flex:1 1 200px;min-width:0' "
+   +"onkeydown='if(event.key===&quot;Enter&quot;)jrNameSave("+uid+")'>"
+   +"<button class='jb on' onclick='jrNameSave("+uid+")'>Saqlash</button>"
+   +"<button class='jb' onclick='jrB(&quot;js_nomform&quot;,&quot;&quot;)'>Bekor</button></div>");
+  var e=document.getElementById('js_newnom');if(e)e.focus();}
+function jrNameSave(uid){
+  var v=(document.getElementById('js_newnom')||{}).value||'';
+  if(!v.trim()){alert('Ism bo\u2019sh');return;}
+  jrPost('/admin/jur-name-save',{uid:uid,name:v},function(){jrStud(uid);});}
 function jrStatusSave(){
   jrPost('/admin/jur-status-save',{uid:JR.uid,status:document.getElementById('js_status').value,
     group_id:parseInt(document.getElementById('js_group').value,10)||0,
@@ -6003,7 +6035,13 @@ def jur_fetch_students(where_extra="", params=(), archived=False):
     conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
     cur.execute(sql, tuple(pr))
     rows = cur.fetchall(); cur.close(); conn.close()
-    return [jur_student_obj(r) for r in rows]
+    out = [jur_student_obj(r) for r in rows]
+    if sc is not None:
+        for s in out:
+            s["pay_status"] = ""; s["pay_month"] = 0; s["pay_due"] = ""
+            if s["status"] == "pay_wait":
+                s["status"] = "active"
+    return out
 
 
 @flask_app.route("/admin/jur-overview")
@@ -6416,6 +6454,30 @@ def jur_exercises():
             "kunlar": kunlar,
             "cards": [{"k": k, "nom": JUR_CARD_NAME.get(k, k)} for k in kartalar],
             "rows": qatorlar, "stats": stat}
+
+
+@flask_app.route("/admin/jur-name-save", methods=["POST"])
+def jur_name_save():
+    """O'quvchining jurnaldagi ismini o'zgartirish."""
+    check_owner()
+    d = request.json or {}
+    try:
+        uid = int(d.get("uid"))
+    except Exception:
+        return {"ok": False, "error": "uid kerak"}, 400
+    nom = (d.get("name") or "").strip()[:80]
+    if not nom:
+        return {"ok": False, "error": "ism bo'sh"}, 400
+    conn = get_conn(); cur = conn.cursor()
+    cur.execute("SELECT first_name FROM users WHERE user_id=%s", (uid,))
+    r = cur.fetchone()
+    if not r:
+        cur.close(); conn.close()
+        return {"ok": False, "error": "topilmadi"}, 404
+    cur.execute("UPDATE users SET first_name=%s WHERE user_id=%s", (nom, uid))
+    jur_log(cur, uid, "ism", r[0] or "", nom, "jurnaldan o'zgartirildi")
+    conn.commit(); cur.close(); conn.close()
+    return {"ok": True, "uid": uid, "name": nom}
 
 
 @flask_app.route("/admin/jur-course-start", methods=["POST"])
@@ -6895,7 +6957,7 @@ def jur_attendance():
 
 @flask_app.route("/admin/jur-payments")
 def jur_payments():
-    jur_check()
+    check_owner()
     studs = jur_fetch_students()
     arx = jur_fetch_students(archived=True)
     today = datetime.now().date()

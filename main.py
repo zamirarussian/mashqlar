@@ -4727,7 +4727,7 @@ function jrDelLesson(id){if(!confirm('Bu dars o’chirilsinmi?'))return;
 function jrNameEdit(uid){
   var cur=(document.getElementById('js_nom')||{}).textContent||'';
   jrB('js_nomform',"<div style='display:flex;gap:7px;flex-wrap:wrap;margin-top:7px'>"
-   +"<input id='js_newnom' value=\""+jrEsc(cur)+"\" style='flex:1 1 200px;min-width:0' "
+   +"<input id='js_newnom' value=\\""+jrEsc(cur)+"\\" style='flex:1 1 200px;min-width:0' "
    +"onkeydown='if(event.key===&quot;Enter&quot;)jrNameSave("+uid+")'>"
    +"<button class='jb on' onclick='jrNameSave("+uid+")'>Saqlash</button>"
    +"<button class='jb' onclick='jrB(&quot;js_nomform&quot;,&quot;&quot;)'>Bekor</button></div>");

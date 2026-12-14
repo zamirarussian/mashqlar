@@ -3577,11 +3577,11 @@ var DRIP_MODE=""" + ("'" + drip_md + "'") + """;
 function toggleDrip(){fetch('/admin/toggle-drip',{method:'POST'}).then(function(){location.reload();});}
 function toggleDripMode(){fetch('/admin/toggle-drip-mode',{method:'POST'}).then(function(){location.reload();});}
 function toggleAccess(){fetch('/admin/toggle-access',{method:'POST'}).then(function(){location.reload();});}
-var VALID=(ROLE==='owner')?['dash','lessons','videos','users','broadcast','segments','ui','admins','settings','jurnal','chat','leaderboard']:((ROLE==='jurnal')?['jurnal']:['lessons','videos','jurnal']);
+var VALID=(ROLE==='owner')?['dash','lessons','videos','users','broadcast','segments','ui','admins','settings','jurnal','chat','leaderboard']:['jurnal'];
 if(ROLE!=='owner'){document.querySelectorAll('[data-owner]').forEach(function(b){b.style.display='none';});var _d=document.querySelector('[data-panel="dash"]');if(_d)_d.style.display='none';}
 if(ROLE==='jurnal'){document.querySelectorAll('.nav-item').forEach(function(b){if(b.dataset.panel!=='jurnal'&&b.id!=='themeBtn'&&b.getAttribute('onclick')!=="location.href='/admin/logout'")b.style.display='none';});}
 (function(){var h=(location.hash||'').replace('#','');
-  if(VALID.indexOf(h)>=0)openPanel(h);else openPanel(ROLE==='owner'?'dash':(ROLE==='jurnal'?'jurnal':'lessons'));
+  if(VALID.indexOf(h)>=0)openPanel(h);else openPanel(ROLE==='owner'?'dash':'jurnal');
   if((location.hash||'').replace('#','')==='jurnal'||ROLE==='jurnal'){if(typeof loadJurnal==='function')setTimeout(loadJurnal,30);}})();
 function addAdmin(){var u=document.getElementById('ad_u').value.trim(),p=document.getElementById('ad_p').value;
   var rEl=document.getElementById('ad_r');var r=rEl?rEl.value:'teacher';
@@ -3737,7 +3737,7 @@ function goToChat(){
   setTimeout(function(){loadChatList();openChat(uid);},60);
 }
 /* ===================== JURNAL v1 ===================== */
-var JR={tab:'kur',gid:null,uid:null,week:0,month:0,form:null,cands:[],pick:{}};
+var JR={tab:'dash',gid:null,uid:null,week:0,month:0,form:null,cands:[],pick:{}};
 var JR_DOW=['Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba','Yakshanba'];
 var JR_DOWS=['dush','sesh','chor','pay','jum','shan','yak'];
 var JR_ST={active:['Faol','#e3f8ee','#0e8a73'],pay_wait:['To’lov kutilyapti','#fdf0d9','#8a5a00'],paused:['To’xtatdi','#eef1f7','#5a6378'],left:['Ketdi','#fdeaea','#c0392b'],done:['Tugatdi','#e8eefc','#1f54e0']};
@@ -3833,7 +3833,14 @@ function jrTab(t){JR.tab=t;JR.gid=null;JR.uid=null;JR.form=null;
   if(t==='dash')jrDash();else if(t==='kur')jrKur();else if(t==='over')jrOver();
   else if(t==='groups')jrGroups();else if(t==='cal')jrCal();else if(t==='res')jrRes();
   else if(t==='map')jrMap();else if(t==='att')jrAtt();else if(t==='sal')jrSal();else jrPay();}
-function loadJurnal(){jrTab(JR.tab||'dash');}
+var JR_OWN_TABS=['kur','groups','pay'];
+function jrMenuRole(){
+  if(typeof ROLE==='undefined'||ROLE==='owner')return;
+  JR_OWN_TABS.forEach(function(k){
+    var b=document.querySelector('.jr-tab[data-jt='+k+']');
+    if(b&&b.parentNode)b.parentNode.removeChild(b);});
+  if(JR_OWN_TABS.indexOf(JR.tab)>=0)JR.tab='dash';}
+function loadJurnal(){jrMenuRole();jrTab(JR.tab||'dash');}
 function jrBack(){jrTab(JR.tab);}
 
 /* ---------- 1. Kuratorlar va o'quvchilar ---------- */
@@ -5577,7 +5584,7 @@ _OWNER_ONLY_PREFIXES = (
     "/admin/scheduled", "/admin/set-user-label", "/admin/access",
 )
 _JURNAL_ROLE_ALLOWED = (
-    "/admin/jur-", "/admin/jurnal-", "/admin/lesson-add", "/admin/lesson-del",
+    "/admin/jur-", "/admin/jurnal-",
 )
 
 
@@ -5590,16 +5597,14 @@ def _jur_role_guard():
         return None
     if p in ("/admin", "/admin/", "/admin/login", "/admin/logout"):
         return None
-    r = session.get("role", "owner")
+    r = session.get("role") or ""
     if r == "owner":
         return None
-    if r == "jurnal":
-        if any(p.startswith(x) for x in _JURNAL_ROLE_ALLOWED):
-            return None
-        abort(403)
-    if any(p.startswith(x) for x in _OWNER_ONLY_PREFIXES):
-        abort(403)
-    return None
+    # Egasi bo'lmagan har qanday rol: faqat ruxsat berilgan manzillar.
+    # Ro'yxatda yo'q bo'lsa — yopiq. Yangi endpoint qo'shilganda ham shunday.
+    if any(p.startswith(x) for x in _JURNAL_ROLE_ALLOWED):
+        return None
+    abort(403)
 
 
 def jur_check():
@@ -5851,7 +5856,7 @@ def jur_group_one():
 
 @flask_app.route("/admin/jur-group-save", methods=["POST"])
 def jur_group_save():
-    jur_check()
+    check_owner()
     d = request.json or {}
     gid = int(d.get("id") or 0)
     name = (d.get("name") or "").strip()[:80]
@@ -5908,7 +5913,7 @@ def jur_group_save():
 
 @flask_app.route("/admin/jur-group-del", methods=["POST"])
 def jur_group_del():
-    jur_check()
+    check_owner()
     gid = int((request.json or {}).get("id") or 0)
     jur_guard_group(gid)
     conn = get_conn(); cur = conn.cursor()
@@ -6418,7 +6423,7 @@ def jur_student():
 
 @flask_app.route("/admin/jur-status-save", methods=["POST"])
 def jur_status_save():
-    jur_check()
+    check_owner()
     d = request.json or {}
     uid = int(d.get("uid") or 0)
     jur_guard_user(uid)
@@ -6476,7 +6481,7 @@ def jur_status_save():
 
 @flask_app.route("/admin/jur-payment-save", methods=["POST"])
 def jur_payment_save():
-    jur_check()
+    check_owner()
     d = request.json or {}
     uid = int(d.get("uid") or 0)
     jur_guard_user(uid)

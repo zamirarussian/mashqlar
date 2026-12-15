@@ -1466,6 +1466,7 @@ def init_db():
         ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen DATE;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS teacher_username TEXT DEFAULT '';
         ALTER TABLE users ADD COLUMN IF NOT EXISTS jur_hide BOOLEAN DEFAULT FALSE;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS name_locked BOOLEAN DEFAULT FALSE;
         ALTER TABLE admins ADD COLUMN IF NOT EXISTS full_name TEXT DEFAULT '';
         ALTER TABLE admins ADD COLUMN IF NOT EXISTS phone TEXT DEFAULT '';
         ALTER TABLE admins ADD COLUMN IF NOT EXISTS tg TEXT DEFAULT '';
@@ -1631,7 +1632,9 @@ def init_db():
 def save_user(user_id, first_name, username):
     conn = get_conn(); cur = conn.cursor()
     cur.execute("""INSERT INTO users (user_id, first_name, username) VALUES (%s,%s,%s)
-        ON CONFLICT (user_id) DO UPDATE SET last_active=NOW(), first_name=EXCLUDED.first_name;""",
+        ON CONFLICT (user_id) DO UPDATE SET last_active=NOW(),
+            first_name=CASE WHEN COALESCE(users.name_locked, FALSE)
+                            THEN users.first_name ELSE EXCLUDED.first_name END;""",
         (user_id, first_name, username))
     conn.commit(); cur.close(); conn.close()
 
@@ -1689,7 +1692,9 @@ def ensure_user_trial(uid, first_name, username):
     cur.execute("""INSERT INTO users (user_id, first_name, username)
         VALUES (%s,%s,%s)
         ON CONFLICT (user_id) DO UPDATE SET last_active=NOW(),
-            first_name=COALESCE(EXCLUDED.first_name, users.first_name),
+            first_name=CASE WHEN COALESCE(users.name_locked, FALSE)
+                            THEN users.first_name
+                            ELSE COALESCE(EXCLUDED.first_name, users.first_name) END,
             username=COALESCE(EXCLUDED.username, users.username)""",
         (uid, first_name, username))
     conn.commit(); cur.close(); conn.close()
@@ -2234,7 +2239,12 @@ def admin_logout():
 
 @flask_app.route("/")
 def index():
-    return send_from_directory(".", "index.html")
+    """Ilova sahifasi. Kesh o'chirilgan — yangilanish telefonga darhol tushadi."""
+    r = send_from_directory(".", "index.html")
+    r.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    r.headers["Pragma"] = "no-cache"
+    r.headers["Expires"] = "0"
+    return r
 
 @flask_app.route("/vremya")
 def vremya():
@@ -6474,7 +6484,7 @@ def jur_name_save():
     if not r:
         cur.close(); conn.close()
         return {"ok": False, "error": "topilmadi"}, 404
-    cur.execute("UPDATE users SET first_name=%s WHERE user_id=%s", (nom, uid))
+    cur.execute("UPDATE users SET first_name=%s, name_locked=TRUE WHERE user_id=%s", (nom, uid))
     jur_log(cur, uid, "ism", r[0] or "", nom, "jurnaldan o'zgartirildi")
     conn.commit(); cur.close(); conn.close()
     return {"ok": True, "uid": uid, "name": nom}

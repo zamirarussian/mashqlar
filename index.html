@@ -1229,7 +1229,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
 
 <script>
 var curLevel='A1-A2';
-var doneExercises={formula:false,audio:false,gapiruv:false,grammar:false,writing:false,reading:false,tasks:false,takror:false};
+var doneExercises={lugat:false,formula:false,audio:false,gapiruv:false,grammar:false,writing:false,reading:false,tasks:false,takror:false,yuqori:false,imtihon:false};
 var postedDays={};
 var postedEx={};
 var curExercise='';
@@ -1570,7 +1570,7 @@ function renderDays(){
 
 function openDay(d){
   window.curDay=d;
-  doneExercises={formula:false,audio:false,gapiruv:false,grammar:false,writing:false,reading:false,takror:false};
+  doneExercises={lugat:false,formula:false,audio:false,gapiruv:false,grammar:false,writing:false,reading:false,takror:false,tasks:false,yuqori:false,imtihon:false};
   document.getElementById('ex-menu-title').textContent=d+'-kun mashqlari';
   var isB1=(curLevel==="B1-B2");
   var titles={1:"O'z-o'zini taqdim etish",2:"Tashqi ko'rinish",3:"Sonlar"};
@@ -1581,7 +1581,7 @@ function openDay(d){
 }
 
 function updateMenuCards(){
-  ['formula','audio','gapiruv','grammar','reading','takror'].forEach(function(k){
+  ['formula','audio','gapiruv','grammar','reading','takror','tasks','yuqori'].forEach(function(k){
     var ms=document.getElementById('ms-'+k);var mc=document.getElementById('mc-'+k);
     if(!ms||!mc)return;
     if(doneExercises[k]){mc.classList.add('done-card');ms.innerHTML="<div class='status-done'>✓</div>";}
@@ -1590,7 +1590,7 @@ function updateMenuCards(){
 }
 
 var CARD_KEY={'mc-lugat':'lugat','mc-formula':'formula','mc-audio':'audio','mc-yuqori':'yuqori',
-  'mc-gapiruv':'gapiruv','mc-grammar':'grammar','mc-reading':'reading','mc-takror':'takror','mc-tasks':'tasks'};
+  'mc-gapiruv':'gapiruv','mc-grammar':'grammar','mc-reading':'reading','mc-takror':'takror','mc-tasks':'tasks','mc-imtihon':'imtihon'};
 var CARD_NAME={'mc-lugat':"Lug'at",'mc-formula':'Nutq formulalari','mc-audio':'Audio mashq',
   'mc-yuqori':'Yuqoriroq daraja','mc-gapiruv':'Gapirish','mc-grammar':'Grammatika',
   'mc-reading':"O'qish mashqi",'mc-takror':'Takror','mc-tasks':'\u041f\u0438\u0441\u044c\u043c\u043e','mc-imtihon':'Imtihon'};
@@ -1654,11 +1654,8 @@ function nextLabel(cardId){
   return nx?('Bajardim \u2713 \u00b7 keyingisi: '+(CARD_NAME[nx]||'mashq')+' \u2192'):'Bajardim \u2713';
 }
 function updateProgress(){
-  var items=[['mc-lugat',document.getElementById('mc-lugat').classList.contains('done-card')],
-    ['mc-formula',doneExercises.formula],['mc-audio',doneExercises.audio],
-    ['mc-gapiruv',doneExercises.gapiruv],['mc-grammar',doneExercises.grammar],
-    ['mc-reading',doneExercises.reading],['mc-tasks',doneExercises.tasks],
-    ['mc-takror',doneExercises.takror]];
+  var items=orderedCards().map(function(id){return [id,cardIsDone(id)];});
+  if(!items.length)items=[['mc-lugat',cardIsDone('mc-lugat')]];
   var total=0,done=0;
   items.forEach(function(x){var el=document.getElementById(x[0]);if(el&&el.style.display!=='none'){total++;if(x[1]){done++;
     var exKey=curLevel+'_'+window.curDay+'_'+x[0];
@@ -1707,13 +1704,30 @@ function saveDoneState(){
     if(cs)cs.setItem(doneKey(),JSON.stringify({ex:doneExercises,lm:(window.LM_completed||{})}),function(){});}catch(e){}
 }
 function loadDoneState(cb){
+  var qolgan=2, tugadi=false;
+  function fin(){qolgan--;if(qolgan<=0&&!tugadi){tugadi=true;if(cb)cb();}}
+  /* 1) Telefon xotirasi */
   try{var cs=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.CloudStorage;
-    if(!cs){if(cb)cb();return;}
-    cs.getItem(doneKey(),function(err,val){
+    if(!cs){fin();}
+    else cs.getItem(doneKey(),function(err,val){
       if(!err&&val){try{var s=JSON.parse(val);if(s.ex){for(var k in s.ex){if(k in doneExercises)doneExercises[k]=s.ex[k];}}if(s.lm){window.LM_completed=s.lm;}}catch(e){}}
-      if(cb)cb();
+      fin();
     });
-  }catch(e){if(cb)cb();}
+  }catch(e){fin();}
+  /* 2) Server — asosiy manba. Telefon almashsa ham belgilar saqlanib qoladi. */
+  try{
+    fetch('/api/my-exercises',{headers:{'X-Telegram-Init-Data':INIT_DATA}})
+      .then(function(r){return r.json();})
+      .then(function(j){
+        var lvl=(curLevel==='B1-B2')?'B1':'A1';
+        var d=(j.days||[]).filter(function(x){
+          return Number(x.day)===Number(window.curDay) && String(x.level)===lvl;})[0];
+        if(d&&d.items){d.items.forEach(function(k){
+          var key=(typeof k==='string')?k:(k&&k.k);
+          if(key&&(key in doneExercises))doneExercises[key]=true;});}
+        fin();
+      }).catch(function(){fin();});
+  }catch(e){fin();}
 }
 
 function getActiveVocab(){
@@ -1811,7 +1825,15 @@ function openYuqori(){
   h+="<div class='mat-slot' data-sec='high' style='margin-bottom:12px;'></div>";
   var n=0;
   all.forEach(function(g,gi){ if(g.high){ n++; h+=gramCardHtml(g,gi,'s-yuqori'); } });
-  if(!n)h="<div style='text-align:center;color:#999;padding:26px;'>Bu kunda bu bo'lim yo'q.</div>";
+  if(!n){
+    h="<div style='text-align:center;color:#999;padding:26px;'>Bu kunda bu bo'lim yo'q.</div>";
+    doneExercises.yuqori=true;
+    try{updateMenuCards();}catch(e){}
+    try{updateProgress();}catch(e){}
+  }else{
+    h+="<button class='ex-done-btn' id='nx-yuq' onclick=\"doneAndNext('mc-yuqori')\">"
+      +nextLabel('mc-yuqori')+"</button>";
+  }
   body.innerHTML=h;
   try{applyMaterials();}catch(e){}
   try{applyTaskSlots();}catch(e){}
@@ -3385,6 +3407,8 @@ function renderUTList() {
            '<span class="utc-r">' + (ok ? '<span class="utc-ok">✓</span>' : '›') + '</span>' +
          '</button>';
   });
+  h += "<button class='ex-done-btn' id='nx-ut' style='margin-top:14px' "
+     + "onclick=\"doneAndNext('mc-tasks')\">" + nextLabel('mc-tasks') + "</button>";
   document.getElementById('ut-list').innerHTML = h;
 
   var n = UT.list.length, d = Math.min(done.length, n);

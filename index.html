@@ -1699,21 +1699,45 @@ function syncNextLabels(){
   });
 }
 function doneKey(){return 'done_'+curLevel+'_'+(window.curDay||1);}
+function csBor(){
+  try{
+    var w=window.Telegram&&window.Telegram.WebApp;
+    if(!w||!w.CloudStorage||typeof w.CloudStorage.getItem!=='function')return null;
+    var v=parseFloat(w.version||'6.0');
+    if(!(v>=6.9))return null;          /* eski Telegramda CloudStorage yo'q */
+    return w.CloudStorage;
+  }catch(e){return null;}
+}
 function saveDoneState(){
-  try{var cs=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.CloudStorage;
-    if(cs)cs.setItem(doneKey(),JSON.stringify({ex:doneExercises,lm:(window.LM_completed||{})}),function(){});}catch(e){}
+  var val=JSON.stringify({ex:doneExercises,lm:(window.LM_completed||{})});
+  try{var cs=csBor(); if(cs)cs.setItem(doneKey(),val,function(){});}catch(e){}
+  /* zaxira: telefonning o'z xotirasi — CloudStorage ishlamasa ham qoladi */
+  try{localStorage.setItem('done_'+doneKey(),val);}catch(e){}
+}
+function qollaDone(val){
+  if(!val)return;
+  try{
+    var s=JSON.parse(val);
+    if(s.ex){for(var k in s.ex){if(k in doneExercises && s.ex[k])doneExercises[k]=true;}}
+    if(s.lm){window.LM_completed=s.lm;}
+  }catch(e){}
 }
 function loadDoneState(cb){
-  var qolgan=2, tugadi=false;
-  function fin(){qolgan--;if(qolgan<=0&&!tugadi){tugadi=true;if(cb)cb();}}
+  /* Har bir manba kelganda qayta chizamiz — biri ishlamasa ham qolgani ishlaydi */
+  function fin(){try{if(cb)cb();}catch(e){}}
   /* 1) Telefon xotirasi */
-  try{var cs=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.CloudStorage;
-    if(!cs){fin();}
-    else cs.getItem(doneKey(),function(err,val){
-      if(!err&&val){try{var s=JSON.parse(val);if(s.ex){for(var k in s.ex){if(k in doneExercises)doneExercises[k]=s.ex[k];}}if(s.lm){window.LM_completed=s.lm;}}catch(e){}}
-      fin();
-    });
-  }catch(e){fin();}
+  try{localStorage&&qollaDone(localStorage.getItem('done_'+doneKey()));}catch(e){}
+  try{
+    var cs=csBor();
+    if(cs){
+      var t1=setTimeout(fin,2500);   /* javob kelmasa ham to'xtab qolmaydi */
+      cs.getItem(doneKey(),function(err,val){
+        clearTimeout(t1);
+        if(!err)qollaDone(val);
+        fin();
+      });
+    }
+  }catch(e){}
   /* 2) Server — asosiy manba. Telefon almashsa ham belgilar saqlanib qoladi. */
   try{
     fetch('/api/my-exercises',{headers:{'X-Telegram-Init-Data':INIT_DATA}})
@@ -1725,9 +1749,11 @@ function loadDoneState(cb){
         if(d&&d.items){d.items.forEach(function(k){
           var key=(typeof k==='string')?k:(k&&k.k);
           if(key&&(key in doneExercises))doneExercises[key]=true;});}
+        if(d&&d.full){for(var kk in doneExercises)doneExercises[kk]=true;}
         fin();
       }).catch(function(){fin();});
   }catch(e){fin();}
+  fin();   /* darhol bir marta: xotiradagi belgilar ko'rinsin */
 }
 
 function getActiveVocab(){

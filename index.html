@@ -1658,27 +1658,55 @@ function nextLabel(cardId){
   var nx=nextCardAfter(cardId);
   return nx?('Bajardim \u2713 \u00b7 keyingisi: '+(CARD_NAME[nx]||'mashq')+' \u2192'):'Bajardim \u2713';
 }
+/* ---- Serverga yuborish navbati ----
+   Internet uzilsa yoki so'rov yetib bormasa, yozuv telefonda saqlanadi
+   va ilova keyingi ochilganda qayta yuboriladi. Shunda jurnal to'liq bo'ladi. */
+var NAVBAT_KEY='ex_queue_v1';
+function navbatOl(){try{return JSON.parse(localStorage.getItem(NAVBAT_KEY)||'[]');}catch(e){return [];}}
+function navbatYoz(a){try{localStorage.setItem(NAVBAT_KEY,JSON.stringify(a.slice(-300)));}catch(e){}}
+function navbatQosh(o){
+  var a=navbatOl();
+  var bor=a.some(function(x){return x.t===o.t&&x.level===o.level&&x.day===o.day&&x.ex===o.ex;});
+  if(!bor){a.push(o);navbatYoz(a);}
+}
+var _navbatBand=false;
+function navbatYubor(){
+  if(_navbatBand)return;
+  var a=navbatOl();
+  if(!a.length||!INIT_DATA)return;
+  _navbatBand=true;
+  navbatYoz([]);
+  var kutilmoqda=a.length;
+  function tugadi(){kutilmoqda--;if(kutilmoqda<=0)_navbatBand=false;}
+  a.forEach(function(o){
+    var url=(o.t==='day')?'/api/progress':'/api/exercise-done';
+    var body=(o.t==='day')
+      ?{initData:INIT_DATA,level:o.level,day:o.day}
+      :{initData:INIT_DATA,level:o.level,day:o.day,exercise:o.ex};
+    fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){
+        if(!r.ok)throw new Error('http');
+        if(o.t==='day'){try{loadAccess();}catch(e){}}
+        tugadi();
+      })
+      .catch(function(){navbatQosh(o);tugadi();});
+  });
+}
 function updateProgress(){
   var items=orderedCards().map(function(id){return [id,cardIsDone(id)];});
   if(!items.length)items=[['mc-lugat',cardIsDone('mc-lugat')]];
   var total=0,done=0;
   items.forEach(function(x){var el=document.getElementById(x[0]);if(el&&el.style.display!=='none'){total++;if(x[1]){done++;
-    var exKey=curLevel+'_'+window.curDay+'_'+x[0];
-    if(window.curDay&&!postedEx[exKey]){postedEx[exKey]=1;
-      fetch('/api/exercise-done',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:INIT_DATA,level:curLevel,day:window.curDay,exercise:x[0]})}).catch(function(){});
-    }
+    if(window.curDay)navbatQosh({t:'ex',level:curLevel,day:window.curDay,ex:x[0]});
   }}});
   var pct=total?Math.round(done/total*100):0;
   document.getElementById('prog-fill').style.width=pct+'%';
   document.getElementById('prog-pct').textContent=pct+'%';
   if(total>0&&done===total&&window.curDay){
-    var key=curLevel+'_'+window.curDay;
-    if(!postedDays[key]){postedDays[key]=1;
-      fetch('/api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:INIT_DATA,level:curLevel,day:window.curDay})})
-        .then(function(){loadAccess();}).catch(function(){});
-    }
+    navbatQosh({t:'day',level:curLevel,day:window.curDay,ex:''});
   }
   if(done>0)saveDoneState();
+  try{navbatYubor();}catch(e){}
   try{renderQoldi(total,done);}catch(e){}
   try{syncNextLabels();}catch(e){}
 }
@@ -3158,6 +3186,9 @@ if(tg){try{tg.ready();tg.expand();}catch(e){}}
 setTimeout(checkWeeklyWinner,1600);
 loadUI();
 loadAccess();
+/* Oldin yuborilmay qolgan yozuvlarni jo'natamiz */
+setTimeout(function(){try{navbatYubor();}catch(e){}},2200);
+setInterval(function(){try{navbatYubor();}catch(e){}},60000);
 
 function fmt(s){return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;}
 function rateStar(n){if(document.getElementById('stars'))document.querySelectorAll('#stars .star').forEach((s,i)=>s.classList.toggle('on',i<n));}

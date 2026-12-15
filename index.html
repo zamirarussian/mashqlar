@@ -515,7 +515,11 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
       </div>
     </div>
 
-    <!-- Taqlid kartasi olib tashlandi -->
+    <div class="kurs-card g taqlid" onclick="openTaqlid()" style="background:linear-gradient(140deg,#f2a33c,#bf6514);">
+      <div class="kc-ic"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></div>
+      <div class="kc-tx"><div class="kc-t">Taqlid</div><div class="kc-s">Video ortidan takrorlash &middot; A1&ndash;A2, B1&ndash;B2</div></div>
+      <div class="kurs-arrow">&rsaquo;</div>
+    </div>
 
     <div class="hm-lab"><b>Sovg'a darslar</b><i></i></div>
 
@@ -535,7 +539,29 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
   </div>
 </div>
 
-<!-- Taqlid bo'limi olib tashlandi -->
+<!-- TAQLID · daraja tanlash -->
+<div class="screen" id="s-taqlid">
+  <div class="s-header">
+    <button class="back" onclick="show('s-home')">&larr; Orqaga</button>
+    <div class="s-title">Taqlid</div>
+    <div class="s-sub">Darajangizni tanlang</div>
+  </div>
+  <div style="overflow-y:auto;flex:1;padding:0 20px 32px;">
+    <div style="background:#fff5e8;border:1.5px solid #f6d3a3;border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#8a4e06;">
+      🎧 Videoni ko'ring va diktor ortidan ovoz chiqarib takrorlang &mdash; ohang, urg'u va tezlikka taqlid qiling.
+    </div>
+    <div class="mashq-card" onclick="openVideos('taqlid_a1')">
+      <div class="mashq-icon-big" style="background:linear-gradient(135deg,#f2a33c,#d97d10);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px;"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div style="flex:1;"><div class="mashq-name">A1 &mdash; A2</div><div class="mashq-desc">Boshlang'ich daraja videolari</div></div>
+      <div class="status-arrow">&rsaquo;</div>
+    </div>
+    <div class="mashq-card" onclick="openVideos('taqlid_b1')">
+      <div class="mashq-icon-big" style="background:linear-gradient(135deg,#6b8fff,#2a4fd4);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px;"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div style="flex:1;"><div class="mashq-name">B1 &mdash; B2</div><div class="mashq-desc">O'rta-yuqori daraja videolari</div></div>
+      <div class="status-arrow">&rsaquo;</div>
+    </div>
+  </div>
+</div>
 
 <!-- VIDEO RO'YXATI -->
 <div class="screen" id="s-paywall">
@@ -555,7 +581,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
 
 <div class="screen" id="s-videos">
   <div class="s-header">
-    <button class="back" onclick="show('s-home')">← Orqaga</button>
+    <button class="back" onclick="videosBack()">← Orqaga</button>
     <div class="s-title" id="videos-title">Talaffuz kursi</div>
     <div class="s-sub">Videodarslar ro'yxati</div>
   </div>
@@ -1235,7 +1261,7 @@ var curExercise='';
 var simTimer=null;var playing=false;
 var curVideoSection='talaffuz';var curVideoId='';
 var VIDEO_DONE={};
-var VIDEO_DATA={talaffuz:[],fundament:[]};
+var VIDEO_DATA={talaffuz:[],fundament:[],taqlid_a1:[],taqlid_b1:[]};
 var TASK_PDF='';
 var curLugatToplam=0;
 var testQueue=[];var testIdx=0;var testCorrect=0;var testWrong=[];var testAnswered=false;
@@ -1436,11 +1462,14 @@ function openKurs(level){
   renderDays();show('sd');
 }
 
+function openTaqlid(){show('s-taqlid');}
+function videosBack(){show(String(curVideoSection).indexOf('taqlid')===0?'s-taqlid':'s-home');}
+var VID_TITLES={talaffuz:'Talaffuz kursi',fundament:'Rus tili fundamenti',
+                taqlid_a1:"Taqlid · A1 — A2",taqlid_b1:"Taqlid · B1 — B2"};
 function openVideos(section){
   if(!canAccess(section)){showPaywall();return;}
   curVideoSection=section;
-  var titles={talaffuz:'Talaffuz kursi',fundament:'Rus tili fundamenti'};
-  document.getElementById('videos-title').textContent=titles[section];
+  document.getElementById('videos-title').textContent=VID_TITLES[section]||'Videodarslar';
   document.getElementById('videos-list').innerHTML='<div style="padding:24px;text-align:center;color:#888;">Yuklanmoqda...</div>';
   show('s-videos');
   fetch('/api/videos?section='+section,{headers:{'X-Telegram-Init-Data':INIT_DATA}})
@@ -1481,13 +1510,15 @@ function checkWeeklyWinner(){
 function ytEmbed(url){if(!url)return '';var m=url.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/);return m?('https://www.youtube.com/embed/'+m[1]):'';}
 function renderVideoList(section){
   var videos=VIDEO_DATA[section]||[];
-  var colors={talaffuz:'linear-gradient(135deg,#4a1a6e,#8b5cf6)',fundament:'linear-gradient(135deg,#6e1a1a,#ef4444)'};
+  var colors={talaffuz:'linear-gradient(135deg,#4a1a6e,#8b5cf6)',fundament:'linear-gradient(135deg,#6e1a1a,#ef4444)',
+              taqlid_a1:'linear-gradient(135deg,#c2691b,#f2a33c)',taqlid_b1:'linear-gradient(135deg,#2a4fd4,#6b8fff)'};
+  var col=colors[section]||'linear-gradient(135deg,#15347e,#3f78ff)';
   if(!videos.length){document.getElementById('videos-list').innerHTML='<div style="padding:24px;text-align:center;color:#888;">Hozircha dars yo\'q</div>';return;}
   var html='<div style="padding:0 0 24px;">';
   videos.forEach(function(v){
     var done=VIDEO_DONE[v.id];
     html+="<div class='video-card"+(done?' done-card':'')+"' onclick='openVideoPlayer("+v.id+")'>" +
-      "<div class='video-thumb' style='background:"+colors[section]+";'>▶</div>" +
+      "<div class='video-thumb' style='background:"+col+";'>▶</div>" +
       "<div style='flex:1;'><div class='video-title'>"+escH(v.title)+"</div><div class='video-desc'>"+escH(v.descr)+"</div></div>" +
       "<div>"+(done?"<div class='v-done'>✓</div>":"<div class='v-arrow'>›</div>")+"</div></div>";
   });
@@ -1500,9 +1531,8 @@ function openVideoPlayer(id){
   for(var i=0;i<list.length;i++){if(String(list[i].id)===String(id)){v=list[i];break;}}
   if(!v)return;
   curVideoId=v.id;
-  var titles={talaffuz:'Talaffuz kursi',fundament:'Rus tili fundamenti'};
   document.getElementById('video-title-h').textContent=v.title||'Video';
-  document.getElementById('video-sub-h').textContent=titles[curVideoSection];
+  document.getElementById('video-sub-h').textContent=VID_TITLES[curVideoSection]||'Videodarslar';
   var fr=document.getElementById('video-frame');var emb=ytEmbed(v.youtube_url);
   if(emb){fr.innerHTML='<iframe width="100%" height="100%" src="'+emb+'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';}
   else{fr.innerHTML='<div style="text-align:center;padding:20px;"><div style="font-size:42px;">🎬</div><div style="font-size:13px;color:rgba(255,255,255,0.3);margin-top:8px;">Video tez orada qo\'shiladi</div></div>';}

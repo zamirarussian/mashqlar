@@ -1674,6 +1674,18 @@ def get_stats():
 
 SECTIONS = ["talaffuz", "fundament", "a1", "b1"]
 
+# Taqlid videolari — alohida bo'lim (A1 va B1). Dostupi faol bo'lgan hammaga ochiq,
+# shuning uchun users.allowed_sections ga yozilmaydi, runtime'da qo'shiladi.
+TAQLID_SECTIONS = ["taqlid_a1", "taqlid_b1"]
+
+
+def with_taqlid(secs):
+    out = list(secs)
+    for s in TAQLID_SECTIONS:
+        if s not in out:
+            out.append(s)
+    return out
+
 def trial_days():
     try:
         return int(get_setting("trial_days") or 3)
@@ -1860,7 +1872,7 @@ def drip_max_day(row):
 
 def compute_access(row):
     if get_setting("access_enabled") == "0":
-        return {"sections": list(SECTIONS), "status": "open", "days_left": None}
+        return {"sections": with_taqlid(SECTIONS), "status": "open", "days_left": None}
     now = datetime.utcnow()
     if not row:
         return {"sections": [], "status": "expired", "days_left": 0}
@@ -1870,14 +1882,14 @@ def compute_access(row):
     if ts:
         end = ts + timedelta(days=trial_days())
         if now < end:
-            return {"sections": list(SECTIONS), "status": "trial",
+            return {"sections": with_taqlid(SECTIONS), "status": "trial",
                     "days_left": (end - now).days + 1}
     permanent = bool(row.get("permanent"))
     su = row.get("sub_until")
     sub_active = permanent or (su and now < su)
     allowed = [s for s in (row.get("allowed_sections") or "").split(",") if s]
     if sub_active and allowed:
-        return {"sections": allowed,
+        return {"sections": with_taqlid(allowed),
                 "status": "permanent" if permanent else "paid",
                 "days_left": None if permanent else ((su - now).days + 1)}
     return {"sections": [], "status": "expired", "days_left": 0}
@@ -3276,7 +3288,7 @@ document.addEventListener('DOMContentLoaded',function(){
   <div class="panel" id="p-videos">
     <h1>Video kurslar</h1>
     <div id="vm" class="msg">Saqlandi!</div>
-    <div class="seg2"><button class="seg2b on" data-vsec="talaffuz" onclick="vTab(this)">Talaffuz</button><button class="seg2b" data-vsec="fundament" onclick="vTab(this)">Fundament</button></div>
+    <div class="seg2"><button class="seg2b on" data-vsec="talaffuz" onclick="vTab(this)">Talaffuz</button><button class="seg2b" data-vsec="fundament" onclick="vTab(this)">Fundament</button><button class="seg2b" data-vsec="taqlid_a1" onclick="vTab(this)">Taqlid A1&mdash;A2</button><button class="seg2b" data-vsec="taqlid_b1" onclick="vTab(this)">Taqlid B1&mdash;B2</button></div>
     <div class="hint">YouTube havola va PDF vazifa qo'shing. Tartibni o'zgartirsangiz, <b>Saqlash</b>ni bosing.</div>
     <div id="videoList"></div>
     <button class="act" onclick="vAdd()">+ Yangi dars qo'shish</button>

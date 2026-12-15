@@ -2336,7 +2336,7 @@ def api_access():
     if user is None or not user.get("id"):
         # Test rejimi: adminkaga kirgan brauzerda to'liq dostup
         if session.get("admin"):
-            return jsonify({"ok": True, "sections": list(SECTIONS), "status": "test",
+            return jsonify({"ok": True, "sections": with_taqlid(SECTIONS), "status": "test",
                             "days_left": None, "user_id": "test", "streak": 0, "teacher_exam": True})
         return jsonify({"ok": False, "error": "auth"}), 401
     uid = int(user["id"])

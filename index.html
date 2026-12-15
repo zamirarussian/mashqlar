@@ -1999,6 +1999,8 @@ function batchKey(i){return curLevel+'_'+(window.curDay||1)+'_'+i;}
 function refreshLugatDone(){
   var batches=vocabBatches();
   var all=batches.length>0&&batches.every(function(b,i){return LM_completed[batchKey(i)];});
+  if(all)doneExercises.lugat=true;
+  if(doneExercises.lugat)all=true;
   var mc=document.getElementById('mc-lugat');var ms=document.getElementById('ms-lugat');
   if(mc)mc.classList.toggle('done-card',!!all);
   if(ms)ms.innerHTML=all?"<div class='status-done'>✓</div>":"<div class='status-arrow'>›</div>";
@@ -2552,6 +2554,11 @@ function exNext(){EX_i++;showEXQ();}
 function renderExamResult(){
   var body=document.getElementById('exam-body');
   var tot=EXAM_Q.length;var pct=tot?Math.round(EX_correct/tot*100):0;var passed=pct>=70;
+  /* imtihon topshirildi — kun mashqi bajarilgan hisoblanadi */
+  doneExercises.imtihon=true;
+  try{saveDoneState();}catch(e){}
+  try{updateMenuCards();}catch(e){}
+  try{updateProgress();}catch(e){}
   var bot=(UI_LINKS.link_ai_bot||'zamira_suhbatdosh_bot').replace(/^@/,'');
   var lv=(curLevel==='B1-B2')?'b1':'a1';
   var url='https://t.me/'+bot+'?start=ex_'+lv+'_'+EXAM_WEEK;
@@ -3759,6 +3766,8 @@ function refreshUTCard(){
   if(!oth.length)return;
   var d=utDone(), el=document.getElementById('mc-tasks'), st=document.getElementById('ms-tasks');
   var all=oth.every(function(t){return d.indexOf(t._gi)!==-1;});
+  if(all)doneExercises.tasks=true;          /* hammasi bajarilsa — o'zi belgilanadi */
+  if(doneExercises.tasks)all=true;          /* "Bajardim" bosilgan bo'lsa — o'chmasin */
   if(el)el.classList.toggle('done-card',all);
   if(st)st.innerHTML=all?'<div style="color:#25c274;font-size:20px;font-weight:700;">\u2713</div>':'<div class="status-arrow">\u203a</div>';
 }

@@ -1463,12 +1463,17 @@ function showWinnerPop(w){
   document.getElementById('wpop-mini').innerHTML=mini;
   document.getElementById('winnerPop').style.display='flex';
 }
-function saveSeenWinner(wk){try{var cs=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.CloudStorage;if(cs)cs.setItem('seen_winner',wk);}catch(e){}}
+function saveSeenWinner(wk){
+  try{var cs=csBor(); if(cs)cs.setItem('seen_winner',wk);}catch(e){}
+  try{localStorage.setItem('seen_winner',wk);}catch(e){}
+}
+function seenWinner(){try{return localStorage.getItem('seen_winner')||'';}catch(e){return '';}}
 function checkWeeklyWinner(){
   fetch('/api/weekly-winner',{headers:{'X-Telegram-Init-Data':INIT_DATA}}).then(function(r){return r.json();}).then(function(j){
     if(!j.ok||!j.winner||!j.winner.top||!j.winner.top.length)return;
     var wk=j.winner.week_id||'';
-    try{var cs=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.CloudStorage;
+    if(seenWinner()===wk)return;
+    try{var cs=csBor();
       if(cs){cs.getItem('seen_winner',function(err,val){if(!err&&val===wk)return;showWinnerPop(j.winner);saveSeenWinner(wk);});return;}
     }catch(e){}
     showWinnerPop(j.winner);saveSeenWinner(wk);

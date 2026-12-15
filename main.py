@@ -8700,10 +8700,21 @@ def reschedule_reminder(hour):
     scheduler.add_job(send_reminders, "cron", hour=hour, minute=0, id="reminder", replace_existing=True)
     logger.info(f"Eslatma: soat {hour}:00")
 
+async def _bot_sozla(app):
+    """Yozuv maydoni yonidagi 'Ilova' tugmasi — har safar ishga tushganda qo'yiladi."""
+    try:
+        from telegram import MenuButtonWebApp
+        await app.bot.set_chat_menu_button(
+            menu_button=MenuButtonWebApp(text="Ilova", web_app=WebAppInfo(url=WEBAPP_URL)))
+        logger.info("Menyu tugmasi qo'yildi: %s", WEBAPP_URL)
+    except Exception as e:
+        logger.warning("Menyu tugmasi qo'yilmadi: %s", e)
+
+
 def run_bot():
     global bot_app
     loop = asyncio.new_event_loop(); asyncio.set_event_loop(loop)
-    bot_app = ApplicationBuilder().token(BOT_TOKEN).build()
+    bot_app = ApplicationBuilder().token(BOT_TOKEN).post_init(_bot_sozla).build()
     bot_app.add_handler(CommandHandler("start", start))
     bot_app.add_handler(CommandHandler("help", help_command))
     bot_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_message))

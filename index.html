@@ -865,6 +865,7 @@ body{font-family:'Inter',sans-serif;color:#1a1a1a;}
       <div class="status-arrow">›</div>
     </div>
     <!-- Dialog kartasi olib tashlandi -->
+    <button class="ex-done-btn" id="nx-form" onclick="markFormulaListDone()">Bajardim &#10003;</button>
   </div>
 </div>
 
@@ -2697,10 +2698,10 @@ function openReading(){
     h+="<div class='task-slot' data-sec='reading' data-ref='"+mi+"' style='margin:-4px 0 14px;'></div>";
   });
   if(rt.length){
-    h+="<button class='ex-done-btn' onclick='startReadingEx()' style='background:linear-gradient(135deg,#2f63ee,#163aa6);color:#fff;'>📝 Mashqni bajarish ("+rt.length+" ta savol)</button>";
-  } else {
-    h+="<button class='ex-done-btn' onclick='markReadingDone()'>O\u2018qib chiqdim ✓</button>";
+    h+="<button class='ex-done-btn' onclick='startReadingEx()' style='background:linear-gradient(135deg,#2f63ee,#163aa6);color:#fff;margin-bottom:10px;'>📝 Mashqni bajarish ("+rt.length+" ta savol)</button>";
   }
+  /* Mashq bo'lsa ham bu tugma qolsin — aks holda karta yopilmay qoladi */
+  h+="<button class='ex-done-btn' onclick='markReadingDone()'>O\u2018qib chiqdim ✓</button>";
   body.innerHTML=h;
   applyMaterials();
   try{applyTaskSlots();}catch(e){}

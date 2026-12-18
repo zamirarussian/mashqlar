@@ -2158,11 +2158,33 @@ def admin_set_user_label():
     conn.commit(); cur.close(); conn.close()
     return {"ok": True}
 
+BOT_SOROVLAR = []   # oxirgi 60 ta /api/lesson-brief so'rovi (diagnostika uchun; kalitning o'zi saqlanmaydi)
+
+
+@flask_app.route("/admin/bot-sorovlar")
+def admin_bot_sorovlar():
+    if not session.get("admin"):
+        abort(401)
+    return jsonify({"jami": len(BOT_SOROVLAR), "sorovlar": BOT_SOROVLAR[::-1]})
+
+
 @flask_app.route("/api/lesson-brief")
 def api_lesson_brief():
     # Suhbatdosh bot uchun: bir kunning to'liq mazmunini beradi (secret bilan himoyalangan)
     secret = request.args.get("secret", "")
     expected = os.environ.get("BOT_API_SECRET", ADMIN_SECRET)
+    try:
+        BOT_SOROVLAR.append({
+            "vaqt": datetime.now(TASHKENT_TZ).strftime("%d-%b %H:%M:%S"),
+            "level": request.args.get("level"), "day": request.args.get("day"),
+            "kalit_togri": secret == expected,
+            "kelgan_uzunlik": len(secret), "kutilgan_uzunlik": len(expected or ""),
+            "alohida_var": os.environ.get("BOT_API_SECRET") is not None,
+            "ua": (request.headers.get("User-Agent") or "")[:40],
+        })
+        del BOT_SOROVLAR[:-60]
+    except Exception:
+        pass
     if secret != expected:
         return jsonify({"ok": False, "error": "forbidden"}), 403
     lvl_raw = (request.args.get("level") or "").lower()

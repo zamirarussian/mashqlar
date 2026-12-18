@@ -1250,6 +1250,24 @@ def get_stored_pdf_text(level, day):
     except Exception:
         return None
 
+@flask_app.route("/admin/pdf-tezlik")
+def admin_pdf_tezlik():
+    """O'lchov: lesson-brief uchun PDF matnini chiqarish necha millisekund oladi."""
+    check_api_auth()
+    import time as _t
+    lvl = (request.args.get("level") or "A1").upper()
+    out = []
+    for d in (request.args.get("days") or "1,4,5,8").split(","):
+        try:
+            d = int(d.strip())
+        except Exception:
+            continue
+        t0 = _t.time()
+        txt = get_stored_pdf_text(lvl, d) or ""
+        out.append({"day": d, "ms": int((_t.time() - t0) * 1000), "belgi": len(txt)})
+    return jsonify({"level": lvl, "natija": out})
+
+
 def get_section_pdf_texts(level, day, section):
     """Har PDF (slot) matnini alohida qaytaradi: [(slot, text), ...]"""
     if not r2_configured():

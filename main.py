@@ -3101,6 +3101,27 @@ td{padding:8px 0;border-bottom:1px solid var(--soft);}
   .main{padding:16px;max-width:100%;}
   .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
   .burger{display:block;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:18px;cursor:pointer;width:auto;}
+  /* --- telefonda qulaylik --- */
+  html,body{max-width:100%;overflow-x:hidden;}
+  .topbar{position:sticky;top:0;z-index:40;background:var(--bg);padding:8px 0;margin:-8px 0 12px;}
+  h1{font-size:19px;margin-bottom:14px;}
+  .section{padding:14px;border-radius:14px;margin-bottom:14px;}
+  .card{padding:13px;}
+  .cards{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:9px;}
+  /* iOS fokusda sahifani kattalashtirib yubormasligi uchun 16px */
+  input,select,textarea{font-size:16px;padding:12px;border-radius:10px;}
+  /* barmoq uchun yetarli baland tugmalar */
+  button,.icon-btn,.btn-sm,.nav-item,.jr-tab{min-height:44px;}
+  button.act{padding:15px 20px;font-size:16px;border-radius:14px;}
+  .icon-btn,.btn-sm{padding:11px 14px;font-size:14px;}
+  /* keng jadvallar sahifani cho'zmasin — o'z ichida suriladi */
+  .section,.card,.panel>div{max-width:100%;}
+  .tbl-scroll,.section>table,.card>table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap;}
+  .two,.jr-r3{flex-direction:column;}
+  .two>div,.jr-r3>div{width:100%;flex:1 1 auto;}
+  /* modal — butun ekranni egallasin */
+  #accModal,#userModal{padding:0 !important;align-items:stretch !important;}
+  #accModal>div,#userModal>div{max-width:100% !important;max-height:100vh !important;height:100vh;border-radius:0 !important;border:none !important;}
 }
 /* ---- jurnal ---- */
 .jr-r3{display:flex;flex-wrap:wrap;gap:12px;}
@@ -3375,9 +3396,12 @@ document.addEventListener('DOMContentLoaded',function(){
     </div>
     <div id="accModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;align-items:center;justify-content:center;padding:16px;">
       <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;max-width:430px;width:100%;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;">
-        <div style="padding:18px 20px 14px;border-bottom:1px solid var(--soft);">
-          <div id="acc-name" style="font-weight:600;font-size:17px;"></div>
-          <div id="acc-id" class="muted" style="font-size:12px;margin-top:2px;"></div>
+        <div style="padding:14px 20px 14px;border-bottom:1px solid var(--soft);display:flex;align-items:center;gap:12px;position:sticky;top:0;background:var(--card);z-index:2;">
+          <button onclick="closeAccess()" aria-label="Orqaga" style="flex-shrink:0;width:38px;height:38px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:11px;font-size:19px;line-height:1;cursor:pointer;">&#8592;</button>
+          <div style="min-width:0;flex:1;">
+            <div id="acc-name" style="font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+            <div id="acc-id" class="muted" style="font-size:12px;margin-top:2px;"></div>
+          </div>
         </div>
         <div style="padding:16px 20px;">
           <div class="muted" style="font-size:11px;letter-spacing:.05em;font-weight:600;margin-bottom:8px;">BO'LIMLAR — qaysi kurslar ochiq</div>
@@ -3421,10 +3445,9 @@ document.addEventListener('DOMContentLoaded',function(){
             <label class="accrow last"><span style="color:#c0392b;font-weight:500;">🔒 Dostup yo'q — hammasi yopiq</span><input type="radio" name="accmode" value="none" class="accbox"></label>
           </div>
         </div>
-        <div style="display:flex;gap:8px;padding:0 20px 18px;">
+        <div style="display:flex;gap:8px;padding:0 20px 18px;position:sticky;bottom:0;background:var(--card);padding-top:10px;">
           <button class="act" style="flex:1;margin:0;" onclick="saveAccess()">💾 Saqlash</button>
           <button class="btn-sm" style="border-color:#e4a6a6;color:#c0392b;" onclick="blockUser()">🚫 Blok</button>
-          <button class="btn-sm" onclick="closeAccess()">Yopish</button>
         </div>
       </div>
     </div>
@@ -5919,8 +5942,17 @@ def admin_lesson_add():
         topic = (d.get("topic") or "").strip()[:200]
         note = (d.get("note") or "").strip()[:1000]
         conn = get_conn(); cur = conn.cursor()
-        cur.execute("INSERT INTO lessons (user_id, lesson_date, status, topic, note) VALUES (%s,%s,%s,%s,%s)",
-                    (uid, date, status, topic, note))
+        mavjud = None
+        if date:
+            cur.execute("SELECT id FROM lessons WHERE user_id=%s AND lesson_date=%s ORDER BY id DESC LIMIT 1",
+                        (uid, date))
+            mavjud = cur.fetchone()
+        if mavjud:
+            cur.execute("UPDATE lessons SET status=%s, topic=%s, note=%s WHERE id=%s",
+                        (status, topic, note, mavjud[0]))
+        else:
+            cur.execute("INSERT INTO lessons (user_id, lesson_date, status, topic, note) VALUES (%s,%s,%s,%s,%s)",
+                        (uid, date, status, topic, note))
         conn.commit(); cur.close(); conn.close()
         return {"ok": True}
     except Exception as e:
@@ -6646,8 +6678,12 @@ def jur_salary():
     nom = dict((x["uid"], x["name"]) for x in studs)
     grp = dict((x["uid"], x["group"] or "") for x in studs)
     conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("""SELECT user_id, COALESCE(status,'done') AS status FROM lessons
-        WHERE user_id = ANY(%s) AND lesson_date BETWEEN %s AND %s""", (uids, bosh, oxir))
+    # DISTINCT ON — bir o'quvchiga bir kunda bir nechta yozuv bo'lsa, faqat oxirgisi sanaladi.
+    # Aks holda tugma ikki marta bosilsa, kuratorga ikki barobar pul yozilardi.
+    cur.execute("""SELECT DISTINCT ON (user_id, lesson_date)
+            user_id, COALESCE(status,'done') AS status FROM lessons
+        WHERE user_id = ANY(%s) AND lesson_date BETWEEN %s AND %s
+        ORDER BY user_id, lesson_date, id DESC""", (uids, bosh, oxir))
     rows = cur.fetchall(); cur.close(); conn.close()
     by = {}
     for r in rows:
@@ -6702,8 +6738,10 @@ def jur_dashboard():
     oy_bosh = bugun.replace(day=1)
     hb, ho = _hafta(0)
     conn = get_conn(); cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("""SELECT user_id, lesson_date, COALESCE(status,'done') AS status
-        FROM lessons WHERE user_id = ANY(%s) AND lesson_date >= %s""", (uids, oy_bosh))
+    cur.execute("""SELECT DISTINCT ON (user_id, lesson_date)
+            user_id, lesson_date, COALESCE(status,'done') AS status
+        FROM lessons WHERE user_id = ANY(%s) AND lesson_date >= %s
+        ORDER BY user_id, lesson_date, id DESC""", (uids, oy_bosh))
     les = cur.fetchall()
     if sc is None:
         cur.execute("SELECT username FROM admins WHERE role IN ('teacher','jurnal') ORDER BY username")
@@ -7208,8 +7246,19 @@ def jur_lesson_save():
             continue
         pn = (r.get("note") or "").strip()[:500]
         full = note + ((" — " + pn) if pn else "")
-        cur.execute("""INSERT INTO lessons (user_id, lesson_date, status, topic, note, group_id)
-            VALUES (%s,%s,%s,%s,%s,%s)""", (uid, date, st, topic, full, gid or None))
+        # Shu o'quvchiga shu kunda yozuv bo'lsa — yangisini qo'shmaymiz, borini yangilaymiz.
+        # Tugma ikki marta bosilsa ham dars bir marta hisoblanadi.
+        mavjud = None
+        if date:
+            cur.execute("SELECT id FROM lessons WHERE user_id=%s AND lesson_date=%s ORDER BY id DESC LIMIT 1",
+                        (uid, date))
+            mavjud = cur.fetchone()
+        if mavjud:
+            cur.execute("""UPDATE lessons SET status=%s, topic=%s, note=%s, group_id=%s WHERE id=%s""",
+                        (st, topic, full, gid or None, mavjud[0]))
+        else:
+            cur.execute("""INSERT INTO lessons (user_id, lesson_date, status, topic, note, group_id)
+                VALUES (%s,%s,%s,%s,%s,%s)""", (uid, date, st, topic, full, gid or None))
         n += 1
     conn.commit(); cur.close(); conn.close()
     return {"ok": True, "saved": n}

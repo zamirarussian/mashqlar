@@ -1865,7 +1865,14 @@ def drip_max_day(row):
             otgan = 0
         if drip_mode() == "day":
             return otgan + 1
-        return (otgan // 7 + 1) * 7
+        # Hafta rejimi: har hafta yangi 7 kun ochiladi, lekin eng kamida 2 hafta
+        # (1-14 kun) ochiq turadi — yangi qo'shilgan o'quvchi birinchi haftada
+        # qamalib qolmasin. Sozlamadan o'zgartirsa bo'ladi: drip_min_hafta.
+        try:
+            min_hafta = max(1, int(get_setting("drip_min_hafta") or 2))
+        except Exception:
+            min_hafta = 2
+        return max(min_hafta * 7, (otgan // 7 + 1) * 7)
     except Exception:
         return None
 

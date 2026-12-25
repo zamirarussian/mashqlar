@@ -2779,6 +2779,10 @@ def admin():
     access_on = (get_setting("access_enabled") != "0")
     drip_on = drip_enabled()
     drip_md = drip_mode()
+    try:
+        drip_min = max(1, int(get_setting("drip_min_hafta") or 2))
+    except Exception:
+        drip_min = 2
     admins = get_admins() if role == "owner" else []
     rows_admins = "".join(
         "<div class='lrow2'><div style='flex:1'><b>%s</b> <span class='muted'>· %s</span></div>"
@@ -3642,6 +3646,15 @@ document.addEventListener('DOMContentLoaded',function(){
         <div id="dripModeLbl" style="font-weight:600;"></div>
         <button class="act" style="margin:0;width:auto;background:#5a6378;" onclick="toggleDripMode()">Rejimni almashtirish</button>
       </div>
+      <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px;">
+        <div class="hint">Eng kamida necha hafta ochiq tursin. Masalan 3 — hamma oquvchiga 21-kungacha darhol ochiladi,
+        kurs boshlanganiga qancha vaqt bolganidan qatiy nazar. Yangi hafta kurs boshlangan kundan har 7 kunda ozi ham ochilib boradi.</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap;">
+          <div id="dripMinLbl" style="font-weight:600;"></div>
+          <input type="number" id="dripMin" min="1" max="15" style="max-width:110px;margin:0;">
+          <button class="act" style="margin:0;width:auto;" onclick="saveDripMin()">Saqlash</button>
+        </div>
+      </div>
     </div>
     <div class="section">
       <h2>Kunlik avtomatik eslatma</h2>
@@ -3695,17 +3708,25 @@ var ROLE=\"""" + role + """\";
 var ACCESS_ON=""" + ("1" if access_on else "0") + """;
 var DRIP_ON=""" + ("1" if drip_on else "0") + """;
 var DRIP_MODE=""" + ("'" + drip_md + "'") + """;
+var DRIP_MIN=""" + str(drip_min) + """;
 (function(){var on=(ACCESS_ON==='1'||ACCESS_ON===1);
   var e=document.getElementById('accStateLbl');if(e)e.innerHTML=on?"<span style='color:#1D9E75'>✅ YOQILGAN (himoyalangan)</span>":"<span style='color:#c0504d'>⚠️ O'CHIRILGAN (test rejimi — hamma ochiq)</span>";
   var d2=document.getElementById('dripStateLbl');
   if(d2)d2.innerHTML=(DRIP_ON==='1'||DRIP_ON===1)?"<span style='color:#1D9E75'>✅ YOQILGAN</span>":"<span style='color:#c0504d'>⚠️ O'CHIRILGAN (hamma kun birdan)</span>";
   var d3=document.getElementById('dripModeLbl');
   if(d3)d3.innerHTML=(DRIP_MODE==='day')?"Rejim: <b>har kuni 1 ta kun</b>":"Rejim: <b>har hafta 7 ta kun</b> (dostup berilganda 1–7-kun ochiladi)";
+  var d4=document.getElementById('dripMinLbl');
+  if(d4)d4.innerHTML="Eng kamida: <b>"+DRIP_MIN+" hafta</b> ("+(DRIP_MIN*7)+"-kungacha)";
+  var d5=document.getElementById('dripMin');if(d5)d5.value=DRIP_MIN;
   var tb=document.getElementById('accToggleBtn');if(tb)tb.textContent=on?"O'chirish":"Yoqish";
   if(!on){var w=document.createElement('div');w.style.cssText='position:sticky;top:0;z-index:200;background:#c0392b;color:#fff;padding:11px 16px;font-size:13px;font-weight:600;text-align:center;cursor:pointer;';w.textContent="⚠️ Dostup himoyasi O'CHIRILGAN — hamma foydalanuvchiga barcha darslar ochiq. Yoqish uchun shu yerni bosing.";w.onclick=toggleAccess;document.body.insertBefore(w,document.body.firstChild);}
 })();
 function toggleDrip(){fetch('/admin/toggle-drip',{method:'POST'}).then(function(){location.reload();});}
 function toggleDripMode(){fetch('/admin/toggle-drip-mode',{method:'POST'}).then(function(){location.reload();});}
+function saveDripMin(){var v=parseInt(document.getElementById('dripMin').value||'2',10);
+  if(!(v>=1&&v<=15)){alert('1 dan 15 gacha son kiriting');return;}
+  fetch('/admin/drip-min-hafta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hafta:v})})
+    .then(function(r){return r.json();}).then(function(j){if(j&&j.ok){location.reload();}else{alert('Saqlanmadi');}});}
 function toggleAccess(){fetch('/admin/toggle-access',{method:'POST'}).then(function(){location.reload();});}
 var VALID=(ROLE==='owner')?['dash','lessons','videos','users','broadcast','segments','ui','admins','settings','jurnal','chat','leaderboard']:['jurnal'];
 if(ROLE!=='owner'){document.querySelectorAll('[data-owner]').forEach(function(b){b.style.display='none';});var _d=document.querySelector('[data-panel="dash"]');if(_d)_d.style.display='none';}
@@ -5786,6 +5807,20 @@ def admin_toggle_drip_mode():
     yangi = "day" if drip_mode() == "week" else "week"
     set_setting("drip_mode", yangi)
     return {"ok": True, "drip_mode": yangi}
+
+@flask_app.route("/admin/drip-min-hafta", methods=["POST"])
+@require_admin
+def admin_drip_min_hafta():
+    check_owner()
+    d = request.json or {}
+    try:
+        hafta = int(d.get("hafta"))
+    except Exception:
+        return {"ok": False, "error": "hafta son bo'lishi kerak"}, 400
+    if not (1 <= hafta <= 15):
+        return {"ok": False, "error": "1-15 oralig'ida"}, 400
+    set_setting("drip_min_hafta", str(hafta))
+    return {"ok": True, "drip_min_hafta": hafta}
 
 @flask_app.route("/admin/video-add", methods=["POST"])
 @require_admin

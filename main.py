@@ -2747,10 +2747,22 @@ def api_leaderboard():
             me = entry
     return jsonify({"metric": metric, "top": top, "me": me})
 
+VIDEO_BOT_SECTIONS = ["talaffuz", "fundament", "taqlid_a1", "taqlid_b1"]
+
 @flask_app.route("/api/videos")
 def api_videos():
     section = request.args.get("section", "talaffuz")
-    if not session.get("admin"):
+    # Suhbatdosh bot uchun: secret bilan ham so'rasa bo'ladi. Kimga ko'rsatishni
+    # bot o'zi hal qiladi (o'z premium tizimi bo'yicha), shuning uchun bu yerda
+    # faqat kalit va bo'lim nomi tekshiriladi.
+    bot_secret = request.args.get("secret", "")
+    if bot_secret:
+        expected = os.environ.get("BOT_API_SECRET", ADMIN_SECRET)
+        if bot_secret != expected:
+            return jsonify({"error": "forbidden"}), 403
+        if section not in VIDEO_BOT_SECTIONS:
+            return jsonify({"error": "section"}), 400
+    elif not session.get("admin"):
         user = verify_init_data(request.headers.get("X-Telegram-Init-Data", ""))
         if user is None or not user.get("id"):
             return jsonify({"error": "auth"}), 401

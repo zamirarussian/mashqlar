@@ -2902,7 +2902,7 @@ def admin():
         DQ = chr(34)
         return (
             "<div class='lrow2' data-uid='%s' data-name=" + DQ + "%s" + DQ + " data-secs='%s' data-mode='%s' data-until='%s' "
-            "data-status='%s' data-label='%s' data-new='%s' data-joined='%s' data-streak='%s' data-appday='%s' data-search='%s %s %s'>"
+            "data-status='%s' data-label='%s' data-new='%s' data-joined='%s' data-streak='%s' data-appday='%s' data-cs='%s' data-search='%s %s %s'>"
             "<div style='flex:1;min-width:150px'><div style='font-weight:500'>%s <span class='muted' style='font-weight:400'>%s</span></div>"
             "<div class='muted' style='font-size:12px'>%s</div>"
             "<div style='margin-top:6px'>%s%s</div></div>"
@@ -2911,6 +2911,7 @@ def admin():
             "<button class='btn-sm' onclick='openAccess(this)'>⚙️ Dostup</button>"
             "<button class='icon-btn' style='color:#c0392b' onclick=" + DQ + "delUser('%s')" + DQ + ">🗑</button></div>"
         ) % (uid, nm, ",".join(granted), mode, until, st, lab, isnew, jsort, streak, appday,
+             str(u.get("course_start") or "")[:10],
              name.lower(), un.lower(), uid, name, un, meta, labchip, secchips, bg, fg, lbl, uid)
     rows_users = "".join(_user_row(u) for u in users[:300]) or "<div class='muted' style='padding:10px'>Foydalanuvchi yo'q</div>"
     def _lb_html(metric, unit):
@@ -3455,6 +3456,13 @@ document.addEventListener('DOMContentLoaded',function(){
             <label class="accrow"><span>♾️ Doimiy (muddatsiz)</span><input type="radio" name="accmode" value="permanent" class="accbox"></label>
             <label class="accrow last"><span style="color:#c0392b;font-weight:500;">🔒 Dostup yo'q — hammasi yopiq</span><input type="radio" name="accmode" value="none" class="accbox"></label>
           </div>
+          <div class="muted" style="font-size:11px;letter-spacing:.05em;font-weight:600;margin:18px 0 8px;">KUNLAR OCHILISHI</div>
+          <div style="border:1px solid var(--border);border-radius:12px;padding:12px;">
+            <div id="acc-drip-lbl" style="font-size:13px;margin-bottom:10px;"></div>
+            <button class="btn-sm" id="acc-drip-btn" style="width:100%;" onclick="toggleUserDrip()"></button>
+            <div class="muted" style="font-size:11px;margin-top:8px;">Cheklovsiz qilsangiz bu odamga ilovadagi hamma kun birdan ochiladi —
+            eski yoki VIP oquvchilar uchun. Mashqlari va reytingi saqlanib qoladi.</div>
+          </div>
         </div>
         <div style="display:flex;gap:8px;padding:0 20px 18px;position:sticky;bottom:0;background:var(--card);padding-top:10px;">
           <button class="act" style="flex:1;margin:0;" onclick="saveAccess()">💾 Saqlash</button>
@@ -3745,6 +3753,7 @@ function addAdmin(){var u=document.getElementById('ad_u').value.trim(),p=documen
 function delAdmin(u){if(!confirm(u+' o\\'chirilsinmi?'))return;
   fetch('/admin/delete-admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u})}).then(function(){location.reload();});}
 var ACC_UID=null;
+var ACC_CS='';
 var ACC_SECS=['talaffuz','fundament','a1','b1','ustoz_imtihon'];
 function openAccess(btn){var r=btn.closest('.lrow2');ACC_UID=r.dataset.uid;
   document.getElementById('acc-name').textContent=r.dataset.name;
@@ -3755,7 +3764,22 @@ function openAccess(btn){var r=btn.closest('.lrow2');ACC_UID=r.dataset.uid;
   document.querySelectorAll('input[name=accmode]').forEach(function(x){x.checked=(x.value===mode);});
   document.getElementById('acc-until').value=r.dataset.until||'';
   CUR_LABEL=r.dataset.label||'';document.querySelectorAll('#acc-labels .lblbtn').forEach(function(x){x.classList.toggle('on',(x.dataset.lbl||'')===CUR_LABEL);});
+  ACC_CS=r.dataset.cs||'';renderUserDrip();
   document.getElementById('accModal').style.display='flex';}
+function renderUserDrip(){
+  var l=document.getElementById('acc-drip-lbl'),b=document.getElementById('acc-drip-btn');
+  if(!l||!b)return;
+  if(ACC_CS){l.innerHTML="Hozir: <b>bosqichma-bosqich</b> (kurs boshlangani "+ACC_CS+")";b.textContent="♾️ Cheklovni olib tashlash — hamma kun ochilsin";}
+  else{l.innerHTML="Hozir: <b style='color:#1D9E75'>cheklovsiz</b> — hamma kun ochiq";b.textContent="📅 Bosqichma-bosqich qilish (bugundan)";}}
+function toggleUserDrip(){
+  var ochish=!!ACC_CS;
+  fetch('/admin/user-drip',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({user_id:ACC_UID,cheklov:!ochish})})
+   .then(function(r){return r.json();}).then(function(j){
+     if(j&&j.ok){ACC_CS=j.course_start||'';renderUserDrip();
+       var rr=[].slice.call(document.querySelectorAll('.lrow2')).filter(function(x){return x.dataset.uid===String(ACC_UID);})[0];
+       if(rr)rr.dataset.cs=ACC_CS;}
+     else{alert('Saqlanmadi');}});}
 function closeAccess(){document.getElementById('accModal').style.display='none';}
 function saveAccess(){
   var secs=ACC_SECS.filter(function(s){return document.getElementById('acc-'+s).checked;});
@@ -5807,6 +5831,47 @@ def admin_toggle_drip_mode():
     yangi = "day" if drip_mode() == "week" else "week"
     set_setting("drip_mode", yangi)
     return {"ok": True, "drip_mode": yangi}
+
+@flask_app.route("/admin/user-drip", methods=["POST"])
+@require_admin
+def admin_user_drip():
+    """Bitta foydalanuvchiga kunlar bosqichma-bosqich ochilishini yoqish/o'chirish.
+    cheklov=False -> course_start tozalanadi, hamma kun ochiq bo'ladi."""
+    check_owner()
+    d = request.json or {}
+    try:
+        uid = int(d.get("user_id"))
+    except Exception:
+        return {"ok": False, "error": "user_id kerak"}, 400
+    cheklov = bool(d.get("cheklov"))
+    conn = get_conn(); cur = conn.cursor()
+    cur.execute("SELECT course_start FROM users WHERE user_id=%s", (uid,))
+    r = cur.fetchone()
+    if not r:
+        cur.close(); conn.close()
+        return {"ok": False, "error": "topilmadi"}, 404
+    eski = str(r[0] or "")[:10]
+    if cheklov:
+        sana = (d.get("sana") or "").strip()[:10]
+        if sana:
+            try:
+                yangi = datetime.strptime(sana, "%Y-%m-%d").date()
+            except Exception:
+                cur.close(); conn.close()
+                return {"ok": False, "error": "sana noto'g'ri"}, 400
+        else:
+            yangi = datetime.now(TASHKENT_TZ).date()
+        cur.execute("UPDATE users SET course_start=%s WHERE user_id=%s", (yangi, uid))
+        natija = str(yangi)
+    else:
+        cur.execute("UPDATE users SET course_start=NULL WHERE user_id=%s", (uid,))
+        natija = ""
+    try:
+        jur_log(cur, uid, "course_start", eski, natija, "dostup oynasidan")
+    except Exception:
+        pass
+    conn.commit(); cur.close(); conn.close()
+    return {"ok": True, "user_id": uid, "course_start": natija}
 
 @flask_app.route("/admin/drip-min-hafta", methods=["POST"])
 @require_admin
